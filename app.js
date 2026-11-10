@@ -29,7 +29,11 @@
     } catch (_) {}
     return fill({ habits: [{ id: uid(), name: 'Gym' }, { id: uid(), name: 'Sober' }], checks: {} });
   }
-  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me'; return s; }
+  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
+    for (const h of s.habits) {
+      if (h.kind === undefined && /^(weight|body ?weight)$/i.test(h.name || '') && !Object.keys(s.checks || {}).some((k) => s.checks[k] && s.checks[k][h.id])) { h.kind = 'num'; h.unit = 'lb'; }
+    }
+    return s; }
 
   // ---- photo + backup store (IndexedDB) ----
   const photos = {
@@ -109,6 +113,23 @@
     if (on) { (state.checks[k] ||= {})[hid] = true; }
     else if (state.checks[k]) { delete state.checks[k][hid]; if (!Object.keys(state.checks[k]).length) delete state.checks[k]; }
     save();
+  }
+  const isNum = (h) => !!h && h.kind === 'num';
+  const valueOf = (hid, k) => { const v = state.checks[k] && state.checks[k][hid]; return typeof v === 'number' ? v : null; };
+  const fmtVal = (v) => (v === null || v === undefined ? '' : Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10));
+  function setValue(hid, k, v) {
+    if (typeof v === 'number' && isFinite(v)) { (state.checks[k] ||= {})[hid] = v; }
+    else if (state.checks[k]) { delete state.checks[k][hid]; if (!Object.keys(state.checks[k]).length) delete state.checks[k]; }
+    save();
+  }
+  function latestValue(hid, upTo = todayKey()) {
+    const keys = Object.keys(state.checks).filter((k) => k <= upTo && typeof state.checks[k][hid] === 'number').sort();
+    return keys.length ? { k: keys[keys.length - 1], v: state.checks[keys[keys.length - 1]][hid] } : null;
+  }
+  function firstValueInMonth(hid, y, m) {
+    const p = key(y, m, 1), q = key(y, m, 31);
+    const keys = Object.keys(state.checks).filter((k) => k >= p && k <= q && typeof state.checks[k][hid] === 'number').sort();
+    return keys.length ? state.checks[keys[0]][hid] : null;
   }
   function streakAtIn(checks, hid, endKey) {
     let k = endKey;
@@ -297,6 +318,20 @@
       const mdone = monthCount(h.id, t.getFullYear(), t.getMonth());
       const s = currentStreak(h.id);
       const segs = wk.map((k) => `<i class="${isDone(h.id, k) ? 'on' : k > tk ? 'future' : ''}"></i>`).join('');
+      if (isNum(h)) {
+        const last = latestValue(h.id);
+        const first = firstValueInMonth(h.id, t.getFullYear(), t.getMonth());
+        const diff = last && first !== null ? Math.round((last.v - first) * 10) / 10 : 0;
+        const unit = esc(h.unit || '');
+        const tag = last && diff ? `${diff > 0 ? '&#9650; +' : '&#9660; '}${fmtVal(diff)}${unit ? ' ' + unit : ''} this month` : (last ? 'holding' : 'no entry yet');
+        html += `<button class="card" data-card="${h.id}">
+        <span class="label">${esc(h.name) || 'Untitled'}</span>
+        <div class="segs">${segs}</div>
+        <div class="meta"><span><b>${last ? fmtVal(last.v) : '&#8212;'}</b>${last && unit ? `<span class="unit">${unit}</span>` : ''}</span><span class="streak-tag">${tag}</span></div>
+        <div class="meta sub"><span><b>${mdone}</b> / ${daysInMonth} logged</span></div>
+      </button>`;
+        continue;
+      }
       html += `<button class="card" data-card="${h.id}">
         <span class="label">${esc(h.name) || 'Untitled'}</span>
         <div class="segs">${segs}</div>
@@ -337,10 +372,20 @@
         const k = key(view.y, view.m, d);
         const on = isDone(h.id, k);
         const future = k > tk;
+        if (isNum(h)) {
+          const v = valueOf(h.id, k);
+          body += `<td class="${k === tk ? 'today' : ''}"><button class="cell num${future ? ' future' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${v !== null}" aria-label="${esc(h.name)} ${d}"><span class="val">${v !== null ? fmtVal(v) : ''}</span></button></td>`;
+          continue;
+        }
         body += `<td class="${k === tk ? 'today' : ''}"><button class="cell${future ? ' future' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${on}" aria-label="${esc(h.name)} ${d}"><span class="dot">${CHECK}</span></button></td>`;
       }
       const s = currentStreak(h.id);
-      body += `<td class="streak${s ? '' : ' zero'}">${s ? '<span class="flame">&#9650;</span>' : ''}${s}</td>`;
+      if (isNum(h)) {
+        const last = latestValue(h.id, key(view.y, view.m, 31));
+        body += `<td class="streak${last ? '' : ' zero'}">${last ? fmtVal(last.v) + (h.unit ? `<span class="unit">${esc(h.unit)}</span>` : '') : '&#8212;'}</td>`;
+      } else {
+        body += `<td class="streak${s ? '' : ' zero'}">${s ? '<span class="flame">&#9650;</span>' : ''}${s}</td>`;
+      }
       body += `<td class="total">${monthCount(h.id, view.y, view.m)}</td></tr>`;
     }
     body += '</tbody>';
@@ -520,10 +565,17 @@
   function refreshRow(hid) {
     const row = document.querySelector(`tr[data-row="${hid}"]`);
     if (!row) return;
-    const s = currentStreak(hid);
+    const h = habitById(hid);
     const sc = row.querySelector('.streak');
-    sc.className = 'streak' + (s ? '' : ' zero');
-    sc.innerHTML = (s ? '<span class="flame">&#9650;</span>' : '') + s;
+    if (isNum(h)) {
+      const last = latestValue(hid, key(view.y, view.m, 31));
+      sc.className = 'streak' + (last ? '' : ' zero');
+      sc.innerHTML = last ? fmtVal(last.v) + (h.unit ? `<span class="unit">${esc(h.unit)}</span>` : '') : '&#8212;';
+    } else {
+      const s = currentStreak(hid);
+      sc.className = 'streak' + (s ? '' : ' zero');
+      sc.innerHTML = (s ? '<span class="flame">&#9650;</span>' : '') + s;
+    }
     row.querySelector('.total').textContent = monthCount(hid, view.y, view.m);
   }
 
@@ -538,6 +590,7 @@
 
   $('gridWrap').addEventListener('click', (e) => {
     const cell = e.target.closest('.cell');
+    if (cell && cell.classList.contains('num')) { openVal(cell.dataset.h, cell.dataset.k); return; }
     if (cell) {
       const on = cell.getAttribute('aria-pressed') !== 'true';
       setDone(cell.dataset.h, cell.dataset.k, on);
@@ -577,7 +630,7 @@
   $('addHabit').onclick = addHabit;
 
   // ---- sheets (generic) ----
-  const SHEETS = ['sheet', 'menu', 'checkin', 'share', 'post', 'more', 'friends', 'support', 'move'];
+  const SHEETS = ['sheet', 'menu', 'checkin', 'share', 'post', 'more', 'friends', 'support', 'move', 'val'];
   function showSheet(id) { $('scrim').hidden = false; $(id).hidden = false; }
   function hideSheets() { $('scrim').hidden = true; for (const id of SHEETS) $(id).hidden = true; }
 
@@ -589,6 +642,9 @@
     if (!h) return;
     $('habitName').value = h.name;
     $('habitName').placeholder = isNew ? 'e.g. Run, Lift, Hoop, Swim' : '';
+    $('habitNum').checked = isNum(h);
+    $('habitUnit').value = h.unit || '';
+    $('unitField').hidden = !isNum(h);
     $('statStreak').textContent = currentStreak(hid);
     $('statBest').textContent = bestStreak(hid);
     $('statMonth').textContent = monthCount(hid, view.y, view.m);
@@ -605,11 +661,58 @@
     const name = $('habitName').value.trim();
     if (!name) { if (!h.name) state.habits = state.habits.filter((x) => x.id !== editing); }
     else h.name = name;
+    const wantNum = $('habitNum').checked;
+    if (wantNum !== isNum(h)) {
+      // switching type: checks become nothing on a number line, numbers become plain checks
+      for (const k of Object.keys(state.checks)) {
+        const v = state.checks[k][h.id];
+        if (v === undefined) continue;
+        if (wantNum) { delete state.checks[k][h.id]; if (!Object.keys(state.checks[k]).length) delete state.checks[k]; }
+        else state.checks[k][h.id] = true;
+      }
+      if (wantNum) h.kind = 'num'; else delete h.kind;
+    }
+    if (wantNum) h.unit = $('habitUnit').value.trim().slice(0, 8); else delete h.unit;
     save();
   }
+  $('habitNum').addEventListener('change', () => { $('unitField').hidden = !$('habitNum').checked; if ($('habitNum').checked) setTimeout(() => $('habitUnit').focus(), 30); });
+
+  // ---- value sheet (number lines) ----
+  let valTarget = null;
+  function openVal(hid, k) {
+    const h = habitById(hid);
+    if (!h) return;
+    valTarget = { hid, k };
+    const d = dateFromKey(k);
+    $('valDate').textContent = k === todayKey() ? 'Today' : `${WD_L[d.getDay()]}, ${MONTHS_S[d.getMonth()]} ${d.getDate()}`;
+    $('valTitle').textContent = h.name || 'Untitled';
+    $('valUnit').textContent = h.unit || '';
+    const v = valueOf(hid, k);
+    const last = latestValue(hid, shift(k, -1));
+    $('valInput').value = v !== null ? fmtVal(v) : '';
+    $('valInput').placeholder = last ? fmtVal(last.v) : '0';
+    $('valClear').hidden = v === null;
+    showSheet('val');
+    setTimeout(() => { $('valInput').focus(); $('valInput').select(); }, 30);
+  }
+  function saveVal(clear) {
+    if (!valTarget) return;
+    const raw = $('valInput').value.trim().replace(',', '.');
+    const n = clear || raw === '' ? null : Number(raw);
+    if (n !== null && !isFinite(n)) { $('valInput').focus(); return; }
+    setValue(valTarget.hid, valTarget.k, n);
+    if (navigator.vibrate) navigator.vibrate(8);
+    const hid = valTarget.hid;
+    valTarget = null;
+    hideSheets();
+    renderGrid(); refreshRow(hid); renderCards(); renderTop();
+  }
+  $('valSave').onclick = () => saveVal(false);
+  $('valClear').onclick = () => saveVal(true);
+  $('valInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveVal(false); } });
   function closeSheet() { commitName(); editing = null; hideSheets(); render(); }
   $('doneHabit').onclick = closeSheet;
-  $('habitName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closeSheet(); } });
+  for (const id of ['habitName', 'habitUnit']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closeSheet(); } });
   $('deleteHabit').onclick = () => {
     const h = habitById(editing);
     if (!h) return;
@@ -649,9 +752,29 @@
     $('checklist').innerHTML = state.habits.map((h) => {
       const s = currentStreak(h.id);
       const on = isDone(h.id, tk);
+      if (isNum(h)) {
+        const v = valueOf(h.id, tk);
+        const last = latestValue(h.id, shift(tk, -1));
+        return `<div class="check-row num" aria-pressed="${v !== null}"><span>${esc(h.name) || 'Untitled'}<small>${last ? `Last ${fmtVal(last.v)}${h.unit ? ' ' + esc(h.unit) : ''}` : 'First entry'}</small></span><span class="num-in"><input type="number" inputmode="decimal" step="any" min="0" data-cv="${h.id}" value="${v !== null ? fmtVal(v) : ''}" placeholder="${last ? fmtVal(last.v) : '0'}" enterkeyhint="done"><span class="unit">${esc(h.unit || '')}</span></span></div>`;
+      }
       return `<button class="check-row" data-ci="${h.id}" aria-pressed="${on}"><span>${esc(h.name) || 'Untitled'}<small>${s ? `${s} day streak` : 'Start a streak'}</small></span><span class="tick">${CHECK}</span></button>`;
     }).join('');
   }
+  function commitCheckinValues() {
+    for (const inp of $('checklist').querySelectorAll('[data-cv]')) {
+      const raw = inp.value.trim().replace(',', '.');
+      const n = raw === '' ? null : Number(raw);
+      if (n === null || isFinite(n)) setValue(inp.dataset.cv, todayKey(), n);
+    }
+  }
+  $('checklist').addEventListener('change', (e) => {
+    const inp = e.target.closest('[data-cv]');
+    if (!inp) return;
+    const raw = inp.value.trim().replace(',', '.');
+    const n = raw === '' ? null : Number(raw);
+    if (n === null || isFinite(n)) { setValue(inp.dataset.cv, todayKey(), n); inp.closest('.check-row').setAttribute('aria-pressed', n !== null); }
+  });
+  $('checklist').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('[data-cv]')) { e.preventDefault(); e.target.blur(); } });
   $('checklist').addEventListener('click', (e) => {
     const row = e.target.closest('[data-ci]');
     if (!row) return;
@@ -661,7 +784,7 @@
     renderChecklist();
   });
   $('checkinBtn').onclick = openCheckin;
-  $('closeCheckin').onclick = () => { hideSheets(); render(); scrollToToday(false); };
+  $('closeCheckin').onclick = () => { commitCheckinValues(); hideSheets(); render(); scrollToToday(false); };
 
   // ---- profile edit / settings ----
   function openMenu() {
@@ -808,6 +931,7 @@
     if (!$('sheet').hidden) closeSheet();
     else if (!$('menu').hidden) closeMenu();
     else if (!$('post').hidden) closePost();
+    else if (!$('checkin').hidden) { commitCheckinValues(); hideSheets(); render(); }
     else { hideSheets(); render(); }
   };
 

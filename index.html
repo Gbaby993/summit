@@ -136,6 +136,11 @@
     <span>Name</span>
     <input id="habitName" type="text" maxlength="28" autocomplete="off" autocapitalize="words" enterkeyhint="done">
   </label>
+  <label class="switch-row"><span>Track a number<small>Type a value each day, like weight or miles, instead of a check</small></span><input type="checkbox" id="habitNum"></label>
+  <label class="field" id="unitField" hidden>
+    <span>Unit</span>
+    <input id="habitUnit" type="text" maxlength="8" autocomplete="off" autocapitalize="none" placeholder="lb, kg, mi, min">
+  </label>
   <div class="stat-row">
     <div><strong id="statStreak">0</strong><span>streak</span></div>
     <div><strong id="statBest">0</strong><span>best</span></div>
@@ -262,6 +267,20 @@
   <div class="sheet-actions">
     <button class="ghost" id="copyMove">Copy link</button>
     <button class="primary" id="closeMove">Done</button>
+  </div>
+</section>
+
+<!-- Value for a day (number lines) -->
+<section class="sheet" id="val" hidden aria-modal="true" role="dialog">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title"><span class="eyebrow" id="valDate">Today</span><h2 id="valTitle">Weight</h2></div>
+  <label class="field val-field">
+    <span id="valLabel">Value</span>
+    <div class="val-wrap"><input id="valInput" type="number" inputmode="decimal" step="any" min="0" placeholder="0" enterkeyhint="done"><b id="valUnit"></b></div>
+  </label>
+  <div class="sheet-actions">
+    <button class="ghost" id="valClear">Clear</button>
+    <button class="primary" id="valSave">Save</button>
   </div>
 </section>
 
