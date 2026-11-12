@@ -558,8 +558,7 @@
     $('dailyTitle').textContent = p.t;
     $('dailyBody').innerHTML = `<div class="page-no">Page ${i + 1} of ${PAGES.length}</div>
       <p class="lead">${esc(p.lead)}</p>${p.body.map((b) => `<p>${esc(b)}</p>`).join('')}
-      <div class="try"><span>Try today</span><p>${esc(p.try)}</p></div>
-      <p class="credit">Written in our own words around the ideas in <i>Atomic Habits</i> by James Clear. A new page every day. Read the book for the real thing.</p>`;
+      <div class="try"><span>Try today</span><p>${esc(p.try)}</p></div>`;
   }
 
   function refreshRow(hid) {

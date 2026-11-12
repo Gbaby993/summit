@@ -542,7 +542,6 @@ body[data-screen="home"] { padding-bottom: calc(160px + env(safe-area-inset-bott
 }
 .daily .try span { display: block; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber-2); font-weight: 700; margin-bottom: 6px; }
 .daily .try p { margin: 0; font-size: 16px; }
-.daily .credit { margin-top: 26px; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
 
 /* ===== Feed ===== */
 .feed { position: relative; padding: 0 0 20px; }
