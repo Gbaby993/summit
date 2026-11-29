@@ -69,6 +69,79 @@
     const json = JSON.stringify(state);
     localStorage.setItem(KEY, json);
     photos.tx('meta', 'readwrite', (s) => s.put(json, 'state')).catch(() => {});
+    scheduleBackup();
+  }
+
+  // ---- auto-backup to a folder on this computer (Chrome / Edge desktop) ----
+  // One file per day (summit-YYYY-MM-DD.json), overwritten through the day, last 30 kept.
+  // A wiped log can only ever overwrite today's file; earlier days stay intact.
+  const canBackup = typeof window.showDirectoryPicker === 'function';
+  let backupDir = null, backupT = 0, backupState = 'off';
+  const BACKUP_AT = 'summit.backupAt';
+  function scheduleBackup() {
+    if (!backupDir) return;
+    clearTimeout(backupT);
+    backupT = setTimeout(writeBackup, 1500);
+  }
+  async function backupPermission(ask) {
+    if (!backupDir) return 'off';
+    const opts = { mode: 'readwrite' };
+    let p = await backupDir.queryPermission(opts);
+    if (p !== 'granted' && ask) p = await backupDir.requestPermission(opts);
+    return p;
+  }
+  async function writeBackup() {
+    try {
+      if ((await backupPermission(false)) !== 'granted') { backupState = 'paused'; renderBackupRow(); return; }
+      const name = `summit-${todayKey()}.json`;
+      const fh = await backupDir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(JSON.stringify(state, null, 2));
+      await w.close();
+      try { localStorage.setItem(BACKUP_AT, String(Date.now())); } catch (_) {}
+      backupState = 'on';
+      const cutoff = `summit-${shift(todayKey(), -30)}.json`;
+      for await (const [n] of backupDir.entries()) {
+        if (/^summit-\d{4}-\d{2}-\d{2}\.json$/.test(n) && n < cutoff) await backupDir.removeEntry(n).catch(() => {});
+      }
+    } catch (err) { console.error(err); backupState = 'error'; }
+    renderBackupRow();
+  }
+  async function loadBackupDir() {
+    if (!canBackup) return;
+    try {
+      backupDir = (await photos.tx('meta', 'readonly', (st) => st.get('backupDir'))) || null;
+      if (!backupDir) return;
+      backupState = (await backupPermission(false)) === 'granted' ? 'on' : 'paused';
+      renderBackupRow();
+      if (backupState === 'on') writeBackup();
+    } catch (_) {}
+  }
+  async function chooseBackupDir() {
+    try {
+      const dir = await window.showDirectoryPicker({ id: 'summit-backup', mode: 'readwrite', startIn: 'documents' });
+      backupDir = dir;
+      await photos.tx('meta', 'readwrite', (st) => st.put(dir, 'backupDir'));
+      await writeBackup();
+    } catch (err) { if (err && err.name !== 'AbortError') alert('Could not use that folder.'); }
+  }
+  async function resumeBackup() {
+    if ((await backupPermission(true)) === 'granted') writeBackup();
+  }
+  function renderBackupRow() {
+    const row = $('backupRow');
+    if (!row) return;
+    row.hidden = !canBackup;
+    if (!canBackup) return;
+    let at = 0; try { at = +localStorage.getItem(BACKUP_AT) || 0; } catch (_) {}
+    const when = at ? new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    const msg = !backupDir ? 'Saves a dated copy of your log to a folder on this computer after every change.'
+      : backupState === 'paused' ? 'Paused. Chrome needs your OK again to keep writing to the folder.'
+      : backupState === 'error' ? 'The last backup failed. Pick the folder again.'
+      : `On · ${backupDir.name}${when ? ' · last saved ' + when : ''}`;
+    $('backupMsg').textContent = msg;
+    $('backupBtn').textContent = !backupDir || backupState === 'error' ? 'Choose folder' : backupState === 'paused' ? 'Resume' : 'Change';
+    row.classList.toggle('on', !!backupDir && backupState === 'on');
   }
   async function restoreIfEmpty() {
     if (localStorage.getItem(KEY)) return;
@@ -904,6 +977,7 @@
     $('sportsToggle').checked = !!state.showSports;
     $('totalsToggle').checked = state.showTotals !== false;
     renderVisList();
+    renderBackupRow();
     showSheet('menu');
   }
   function renderVisList() {
@@ -1068,17 +1142,59 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   $('importBtn').onclick = () => $('importFile').click();
+  // Combine another Summit log into this one. Nothing in this log is removed or overwritten.
+  // Lines match by name (case and spacing ignored); a mark on either side counts.
+  function mergeStates(base, incoming) {
+    const out = JSON.parse(JSON.stringify(base));
+    const norm2 = (n) => String(n || '').trim().toLowerCase();
+    const idMap = {};
+    for (const h of incoming.habits || []) {
+      const match = out.habits.find((x) => norm2(x.name) && norm2(x.name) === norm2(h.name));
+      if (match) { idMap[h.id] = match.id; if (h.kind === 'num' && !match.kind) { match.kind = 'num'; match.unit = h.unit || match.unit; } }
+      else {
+        const nid = out.habits.some((x) => x.id === h.id) ? uid() : h.id;
+        idMap[h.id] = nid;
+        out.habits.push({ ...h, id: nid });
+      }
+    }
+    let added = 0;
+    for (const [k, day] of Object.entries(incoming.checks || {})) {
+      for (const [hid, v] of Object.entries(day || {})) {
+        const to = idMap[hid];
+        if (!to || v === undefined || v === false) continue;
+        const d = (out.checks[k] ||= {});
+        if (d[to] === undefined) { d[to] = v; added++; }
+      }
+    }
+    const byId = (arr) => new Set((arr || []).map((x) => x.id));
+    const lids = byId(out.letters); for (const l of incoming.letters || []) if (!lids.has(l.id)) out.letters.push(l);
+    const pids = byId(out.posts); for (const p of incoming.posts || []) if (!pids.has(p.id)) out.posts.push({ ...p, habits: (p.habits || []).map((id) => idMap[id] || id) });
+    for (const [k, list] of Object.entries(incoming.todos || {})) if (!out.todos[k]) out.todos[k] = list;
+    if (!out.name && incoming.name) out.name = incoming.name;
+    if (!out.bio && incoming.bio) out.bio = incoming.bio;
+    return { state: out, added };
+  }
+  let importMode = 'replace';
+  $('mergeBtn').onclick = () => { importMode = 'merge'; $('importFile').click(); };
   $('importFile').onchange = async (e) => {
     const f = e.target.files[0];
     if (!f) return;
     try {
       const s = JSON.parse(await f.text());
       if (!Array.isArray(s.habits) || typeof s.checks !== 'object') throw new Error('bad');
-      if (!confirm('Replace everything on this device with the imported log?')) return;
-      state = fill(s); save(); hideSheets(); render(); scrollToToday(false);
+      if (importMode === 'merge') {
+        const m = mergeStates(state, fill(s));
+        if (!confirm(`Merge this backup into your log? It adds ${m.added} marks you don't have yet, and nothing here gets removed.`)) return;
+        state = fill(m.state); save(); hideSheets(); render(); scrollToToday(false);
+      } else {
+        if (!confirm('Replace everything on this device with the imported log?')) return;
+        state = fill(s); save(); hideSheets(); render(); scrollToToday(false);
+      }
     } catch (_) { alert('That file is not a Summit export.'); }
-    e.target.value = '';
+    finally { importMode = 'replace'; e.target.value = ''; }
   };
+  $('importBtn').addEventListener('click', () => { importMode = 'replace'; });
+  $('backupBtn').onclick = () => (backupDir && backupState === 'paused' ? resumeBackup() : chooseBackupDir());
 
   // ---- sessions (posts) ----
   let draft = null; // { blob, url, habits:Set }
@@ -1992,6 +2108,7 @@
   render();
   scrollToToday(false);
   takeImportLink().then((took) => { if (!took) restoreIfEmpty(); });
+  loadBackupDir();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // pull new versions whenever the app is reopened; reload once the new worker takes over

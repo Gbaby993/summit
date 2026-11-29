@@ -238,10 +238,15 @@
   <label class="switch-row"><span>Show totals on profile<small>What friends see under your bio. Home always shows every line.</small></span><input type="checkbox" id="totalsToggle"></label>
   <div class="vis-list" id="visList"></div>
   <label class="switch-row"><span>Show demo athletes<small>Sample people in stories and feed until real ones join</small></span><input type="checkbox" id="demoToggle" checked></label>
+  <div class="backup-row" id="backupRow" hidden>
+    <div><b>Auto-backup to a folder</b><small id="backupMsg"></small></div>
+    <button class="ghost" id="backupBtn">Choose folder</button>
+  </div>
   <p class="muted">Your log lives on this device only. Export now and then to keep a copy.</p>
   <div class="sheet-actions">
     <button class="ghost" id="exportBtn">Export</button>
     <button class="ghost" id="importBtn">Import</button>
+    <button class="ghost" id="mergeBtn">Merge</button>
     <input type="file" id="importFile" accept="application/json" hidden>
   </div>
   <div class="sheet-actions"><button class="ghost block amber" id="moveBtn">Move this log to another device</button></div>
