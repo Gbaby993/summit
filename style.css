@@ -834,3 +834,13 @@ td.today .cell.num[aria-pressed="false"] .val { border-color: rgba(243,189,106,0
 .vis-row input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 150ms; }
 .vis-row input:checked { background: var(--amber); }
 .vis-row input:checked::after { transform: translateX(16px); }
+
+.sp-nav[hidden], .style-dots[hidden] { display: none; }
+
+/* share sheet: iPhone sizing */
+.sp-nav { width: 44px; height: 44px; }
+#share .toggle { margin-bottom: 12px; }
+#share .toggle button { font-size: 13.5px; padding: 9px 0; }
+#share .muted.small { margin: 8px 0 4px; }
+#share.sheet { max-height: 94dvh; }
+@media (max-height: 700px) { #shareCanvas { height: min(36dvh, 330px); } #share .sheet-title { margin-bottom: 10px; } #share .sheet-handle { margin-bottom: 12px; } #share .story-preview { padding: 10px; } }

@@ -29,7 +29,7 @@
     } catch (_) {}
     return fill({ habits: [{ id: uid(), name: 'Gym' }, { id: uid(), name: 'Sober' }], checks: {} });
   }
-  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (s.showTotals === undefined) s.showTotals = true; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (!s.shareStyles || typeof s.shareStyles !== 'object') s.shareStyles = {}; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
+  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (s.showTotals === undefined) s.showTotals = true; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (!s.shareStyles || typeof s.shareStyles !== 'object') s.shareStyles = {}; if (!['card', 'clear'].includes(s.shareMode)) s.shareMode = 'card'; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
     for (const h of s.habits) {
       if (h.kind === undefined && /^(weight|body ?weight)$/i.test(h.name || '') && !Object.keys(s.checks || {}).some((k) => s.checks[k] && s.checks[k][h.id])) { h.kind = 'num'; h.unit = 'lb'; }
     }
@@ -1595,8 +1595,8 @@
     }
     txt(ctx, dateLine(), x, y + 10, { size: 28, weight: 600, align: 'left', spacing: 6, alpha: 0.55 });
   }
-  function lineMonth(ctx, d) {
-    bgCard(ctx);
+  function lineMonth(ctx, d, clear = false) {
+    if (clear) softShadow(ctx); else bgCard(ctx);
     const cx = W / 2;
     wordmark(ctx, 330);
     txt(ctx, d.name.toUpperCase(), cx, 450, { size: 44, weight: 700, spacing: 10, alpha: 0.85 });
@@ -1630,13 +1630,13 @@
     txt(ctx, `${d.mcount} / ${d.dim}`, cx, y, { size: 110, weight: 800, spacing: -3 });
     txt(ctx, d.num ? 'DAYS LOGGED' : (d.streak ? `DAYS  ·  ▲ ${d.streak} STREAK` : 'DAYS THIS MONTH'), cx, y + 60, { size: 30, weight: 700, spacing: 7, alpha: 0.75 });
   }
-  function lineRing(ctx, d) {
-    bgCard(ctx);
+  function lineRing(ctx, d, clear = false) {
+    if (clear) softShadow(ctx); else bgCard(ctx);
     const cx = W / 2, cy = 900, r = 300;
     wordmark(ctx, 400);
     ctx.save();
     ctx.lineWidth = 46; ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.strokeStyle = clear ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.10)';
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     const frac = Math.max(0.001, d.mcount / d.dim);
     const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
@@ -1732,8 +1732,8 @@
     if (a.rows.length > 5) { txt(ctx, `+${a.rows.length - 5} more`, 180, y + 10, { size: 36, align: 'left', alpha: 0.6 }); y += 60; }
     txt(ctx, dateLine(), cx, y + 40, { size: 30, weight: 600, spacing: 6, alpha: 0.5 });
   }
-  function allMatrix(ctx, a) {
-    bgCard(ctx);
+  function allMatrix(ctx, a, clear = false) {
+    if (clear) softShadow(ctx); else bgCard(ctx);
     const cx = W / 2;
     wordmark(ctx, 330);
     txt(ctx, `${a.monthName.toUpperCase()}`, cx, 450, { size: 40, weight: 800, spacing: 12 });
@@ -1754,7 +1754,7 @@
         const k = key(a.y, a.m, i + 1);
         const on = isDoneIn(a.checks, r.h.id, k);
         ctx.save();
-        ctx.globalAlpha = on ? 1 : k > tk ? 0.08 : 0.2;
+        ctx.globalAlpha = on ? 1 : k > tk ? (clear ? 0.2 : 0.08) : (clear ? 0.45 : 0.2);
         ctx.fillStyle = on ? AMBER : '#fff';
         ctx.beginPath(); ctx.roundRect(x0 + nameW + i * pitch, y, dot, dot, dot / 2); ctx.fill();
         ctx.restore();
@@ -1802,9 +1802,9 @@
   }
 
   // --- daily styles ---
-  function dailyQuote(ctx) {
+  function dailyQuote(ctx, clear = false) {
     const { p } = todaysPage();
-    bgBlack(ctx, 0.2);
+    if (clear) softShadow(ctx); else bgBlack(ctx, 0.2);
     const cx = W / 2, maxW = 840;
     const lines = wrapText(ctx, p.lead, maxW, 86, 400, SERIF, true);
     const lh = 108, blockH = lines.length * lh;
@@ -1842,33 +1842,39 @@
   const STYLES = {
     line: [
       { id: 'classic', name: 'Classic', draw: (ctx, pr) => { bgCard(ctx); lineClassic(ctx, lineData(pr, shareTarget)); } },
-      { id: 'clear', name: 'Clear', clear: true, draw: (ctx, pr) => lineClassic(ctx, lineData(pr, shareTarget)) },
+      { id: 'clear', name: 'Classic', clear: true, draw: (ctx, pr) => lineClassic(ctx, lineData(pr, shareTarget)) },
       { id: 'stack', name: 'Stack', clear: true, draw: (ctx, pr) => lineStack(ctx, lineData(pr, shareTarget)) },
       { id: 'month', name: 'Month', draw: (ctx, pr) => lineMonth(ctx, lineData(pr, shareTarget)) },
+      { id: 'month-clear', name: 'Month', clear: true, draw: (ctx, pr) => lineMonth(ctx, lineData(pr, shareTarget), true) },
       { id: 'ring', name: 'Ring', draw: (ctx, pr) => lineRing(ctx, lineData(pr, shareTarget)) },
+      { id: 'ring-clear', name: 'Ring', clear: true, draw: (ctx, pr) => lineRing(ctx, lineData(pr, shareTarget), true) },
       { id: 'neon', name: 'Neon', draw: (ctx, pr) => lineNeon(ctx, lineData(pr, shareTarget)) },
       { id: 'paper', name: 'Paper', draw: (ctx, pr) => linePaper(ctx, lineData(pr, shareTarget)) },
       { id: 'terminal', name: 'Terminal', draw: (ctx, pr) => lineTerminal(ctx, lineData(pr, shareTarget)) },
     ],
     all: [
       { id: 'classic', name: 'Classic', draw: (ctx, pr) => { bgCard(ctx); allClassic(ctx, allData(pr)); } },
-      { id: 'clear', name: 'Clear', clear: true, draw: (ctx, pr) => allClassic(ctx, allData(pr)) },
+      { id: 'clear', name: 'Classic', clear: true, draw: (ctx, pr) => allClassic(ctx, allData(pr)) },
       { id: 'matrix', name: 'Matrix', draw: (ctx, pr) => allMatrix(ctx, allData(pr)) },
+      { id: 'matrix-clear', name: 'Matrix', clear: true, draw: (ctx, pr) => allMatrix(ctx, allData(pr), true) },
       { id: 'paper', name: 'Paper', draw: (ctx, pr) => allPaper(ctx, allData(pr)) },
       { id: 'terminal', name: 'Terminal', draw: (ctx, pr) => allTerminal(ctx, allData(pr)) },
     ],
     daily: [
       { id: 'card', name: 'Card', draw: (ctx) => { bgCard(ctx); drawDaily(ctx, false); } },
-      { id: 'clear', name: 'Clear', clear: true, draw: (ctx) => drawDaily(ctx, true) },
+      { id: 'clear', name: 'Card', clear: true, draw: (ctx) => drawDaily(ctx, true) },
       { id: 'quote', name: 'Quote', draw: (ctx) => dailyQuote(ctx) },
+      { id: 'quote-clear', name: 'Quote', clear: true, draw: (ctx) => dailyQuote(ctx, true) },
       { id: 'paper', name: 'Paper', draw: (ctx) => dailyPaper(ctx) },
     ],
   };
   const kindOf = (t) => (t === 'daily' ? 'daily' : t === 'all' ? 'all' : 'line');
   function styleList() { return STYLES[kindOf(shareTarget)]; }
+  const modeList = () => styleList().filter((x) => !!x.clear === (state.shareMode === 'clear'));
+  const modeKey = () => kindOf(shareTarget) + ':' + state.shareMode;
   function curStyle() {
-    const list = styleList();
-    return list.find((x) => x.id === state.shareStyles[kindOf(shareTarget)]) || list[0];
+    const list = modeList();
+    return list.find((x) => x.id === state.shareStyles[modeKey()]) || list[0];
   }
 
   // Draws the current shareTarget in a style for a given profile (yours by default) into the share canvas.
@@ -1901,23 +1907,30 @@
     showSheet('share');
   }
   function renderStyleNav() {
-    const list = styleList(), st = curStyle();
+    const list = modeList(), st = curStyle();
     const i = list.indexOf(st);
+    for (const b of $('shareMode').querySelectorAll('[data-mode]')) {
+      const on = b.dataset.mode === state.shareMode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    }
+    const many = list.length > 1;
+    $('stylePrev').hidden = !many; $('styleNext').hidden = !many; $('styleDots').hidden = !many;
     $('styleName').textContent = st.name;
-    $('styleTag').textContent = st.clear ? 'Clear background' : 'Full card';
     $('styleCount').textContent = `${i + 1} / ${list.length}`;
     $('styleDots').innerHTML = list.map((x, j) => `<button class="${j === i ? 'on' : ''}" data-style="${j}" aria-label="${esc(x.name)}"></button>`).join('');
     $('storyPreview').classList.toggle('clear', !!st.clear);
     $('shareHint').textContent = st.clear
-      ? 'Clear background. Save it, then drop it on your photo in Instagram as a sticker.'
-      : 'Full story card. Share it straight to your Instagram story.';
+      ? 'Save it, then drop it on any photo in your Instagram story.'
+      : 'Share it straight to your Instagram story.';
   }
   function stepStyle(dir, to) {
-    const list = styleList();
+    const list = modeList();
+    if (list.length < 2) return;
     const i = list.indexOf(curStyle());
     const j = to !== undefined ? to : (i + dir + list.length) % list.length;
     if (j === i) return;
-    state.shareStyles[kindOf(shareTarget)] = list[j].id;
+    state.shareStyles[modeKey()] = list[j].id;
     save();
     renderStyleNav();
     const c = $('shareCanvas');
@@ -1925,6 +1938,12 @@
     c.classList.add((to !== undefined ? j > i : dir > 0) ? 'swap-l' : 'swap-r');
     drawCard();
   }
+  $('shareMode').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (!b || b.dataset.mode === state.shareMode) return;
+    state.shareMode = b.dataset.mode;
+    save(); renderStyleNav(); drawCard();
+  });
   $('stylePrev').onclick = () => stepStyle(-1);
   $('styleNext').onclick = () => stepStyle(1);
   $('styleDots').addEventListener('click', (e) => { const b = e.target.closest('[data-style]'); if (b) stepStyle(0, +b.dataset.style); });
