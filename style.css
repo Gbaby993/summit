@@ -680,3 +680,118 @@ td.today .cell.num[aria-pressed="false"] .val { border-color: rgba(243,189,106,0
 .val-wrap { display: flex; align-items: center; gap: 10px; }
 .val-wrap input { flex: 1; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .val-wrap b { font-size: 16px; color: var(--ink-3); }
+
+/* ---- your totals (ranked bars) ---- */
+.totals { position: relative; padding: 30px 20px 0; }
+.totals .top3-head { align-items: center; margin-bottom: 6px; }
+.range { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.06); }
+.range button { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.range button.on { background: rgba(255,255,255,0.14); color: var(--ink); }
+.tot-list { display: flex; flex-direction: column; }
+.tot-row { display: block; width: 100%; text-align: left; padding: 11px 2px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); border-radius: 0; }
+.tot-row:last-child { border-bottom: 0; }
+.tot-row:active { background: rgba(255,255,255,0.04); }
+.tot-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.tot-name { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tot-num { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; flex: none; }
+.tot-num b { font-size: 15px; font-weight: 700; color: var(--ink); margin-right: 3px; }
+.tot-row.zero .tot-num b { color: var(--ink-3); }
+.tot-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.tot-track i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, var(--amber), var(--amber-2)); transition: width 380ms cubic-bezier(.2,.7,.2,1); }
+.tot-empty { padding: 14px 2px; font-size: 13px; color: var(--ink-3); }
+
+/* ---- drag to reorder lines ---- */
+.grid tbody th.name { -webkit-touch-callout: none; touch-action: manipulation; }
+.reordering, .reordering * { cursor: grabbing !important; }
+.reordering .grid tbody tr:not(.dragging) > * { transition: transform 170ms cubic-bezier(.2,.7,.2,1); }
+.grid tbody tr.dragging > td { position: relative; z-index: 4; background: #171717; }
+.grid tbody tr.dragging > th.name { z-index: 5; background: #171717; box-shadow: 1px 0 0 var(--line), 0 10px 24px rgba(0,0,0,0.55); }
+.grid tbody tr.dragging > th.name button { color: var(--amber-2); }
+
+/* =========================================================
+   Computer layout (phones never reach this; they keep everything above)
+   ========================================================= */
+@media (min-width: 1024px) {
+  :root {
+    --rail: 84px;
+    --name-w: 150px;
+    --cell: clamp(28px, calc((min(100vw - var(--rail), 1560px) - 24px - 300px) / 31), 46px);
+  }
+  body { padding-left: var(--rail); padding-bottom: 48px; }
+  body[data-screen="home"] { padding-bottom: 110px; }
+
+  /* side rail instead of the bottom bar */
+  .tabbar {
+    top: 0; bottom: 0; left: 0; right: auto;
+    width: var(--rail); height: auto;
+    flex-direction: column; justify-content: flex-start; gap: 10px;
+    padding: 22px 0;
+    border-top: 0; border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .tabbar::before {
+    content: ""; width: 36px; height: 36px; margin-bottom: 22px;
+    background: url(icon.svg) center / contain no-repeat; border-radius: 10px;
+  }
+  .tabbar button { width: 52px; height: 52px; }
+  .tabbar button.on { background: rgba(255,255,255,0.08); }
+
+  /* Home: centered dashboard, two columns at the bottom */
+  #screen-home { max-width: 1560px; margin: 0 auto; padding: 8px 12px 0; }
+  #screen-home.on { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  #screen-home > .top, #screen-home > .cards, #screen-home > .hero, #screen-home > .month { grid-column: 1 / -1; min-width: 0; }
+  #screen-home > .top3, #screen-home > .totals { min-width: 0; padding-top: 34px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); overflow: visible; scroll-snap-type: none; }
+  .card, .card.add-card { width: auto; }
+  .card.add-card { min-height: 104px; }
+
+  .hero { font-size: 46px; margin: 44px 20px 34px; max-width: 900px; }
+
+  .month { margin: 0 20px; }
+  .month-head { padding: 0 4px 10px 0; }
+  .grid-wrap { border: 1px solid var(--line); border-radius: 18px; scrollbar-width: thin; }
+  .grid-wrap::-webkit-scrollbar { display: block; height: 8px; }
+  .grid-wrap::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 4px; }
+  .grid-wrap .grid { width: 100%; }
+  .grid tbody tr:first-child > * { border-top: 0; }
+  .add { margin: 12px 0 0; }
+
+  .checkin { right: 36px; bottom: 32px; }
+
+  /* other screens get a little more room */
+  #screen-profile, #screen-feed { max-width: 760px; }
+  #screen-letter, #screen-daily { max-width: 680px; }
+  #screen-profile, #screen-feed, #screen-letter, #screen-daily { padding-top: 18px; }
+
+  /* sheets open as centered dialogs */
+  .sheet {
+    left: 50%; right: auto; top: 50%; bottom: auto;
+    width: min(480px, 92vw); max-width: none; margin: 0;
+    transform: translate(-50%, -50%);
+    border-radius: 22px;
+    padding: 26px 26px 22px;
+    max-height: 86vh;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06);
+    animation: pop 180ms cubic-bezier(.2,.8,.2,1);
+  }
+  #share.sheet, #post.sheet { width: min(560px, 92vw); }
+  .sheet-handle { display: none; }
+  @keyframes pop { from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); } to { opacity: 1; transform: translate(-50%, -50%); } }
+}
+
+/* mouse niceties */
+@media (hover: hover) and (pointer: fine) {
+  .tabbar button:hover { color: var(--ink); background: rgba(255,255,255,0.06); }
+  .card:hover { border-color: rgba(255,255,255,0.2); }
+  .cell:hover .dot, .cell.num:hover .val { border-color: rgba(255,255,255,0.45); }
+  .cell[aria-pressed="true"]:hover .dot { filter: brightness(1.08); }
+  .grid tbody th.name button { cursor: grab; }
+  .grid tbody th.name button:hover { color: var(--amber-2); }
+  .tot-row:hover { background: rgba(255,255,255,0.03); }
+  .range button:hover:not(.on) { color: var(--ink-2); }
+  .todo:hover { border-color: rgba(255,255,255,0.13); }
+  .menu-row:hover, .check-row:hover { background: rgba(255,255,255,0.05); }
+  .ghost:hover { background: rgba(255,255,255,0.07); }
+  .primary:hover { background: #ececec; }
+  .checkin:hover { background: #f1f1f1; }
+}

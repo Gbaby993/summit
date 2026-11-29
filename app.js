@@ -29,7 +29,7 @@
     } catch (_) {}
     return fill({ habits: [{ id: uid(), name: 'Gym' }, { id: uid(), name: 'Sober' }], checks: {} });
   }
-  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
+  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (!['30', 'year', 'all'].includes(s.totalsRange)) s.totalsRange = '30'; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
     for (const h of s.habits) {
       if (h.kind === undefined && /^(weight|body ?weight)$/i.test(h.name || '') && !Object.keys(s.checks || {}).some((k) => s.checks[k] && s.checks[k][h.id])) { h.kind = 'num'; h.unit = 'lb'; }
     }
@@ -367,7 +367,7 @@
 
     let body = '<tbody>';
     for (const h of state.habits) {
-      body += `<tr data-row="${h.id}"><th class="name"><button data-edit="${h.id}">${esc(h.name) || 'Untitled'}</button></th>`;
+      body += `<tr data-row="${h.id}"><th class="name"><button data-edit="${h.id}" title="${esc(h.name || 'Untitled')}: tap to edit, hold and drag to move">${esc(h.name) || 'Untitled'}</button></th>`;
       for (let d = 1; d <= days; d++) {
         const k = key(view.y, view.m, d);
         const on = isDone(h.id, k);
@@ -391,6 +391,47 @@
     body += '</tbody>';
     $('grid').innerHTML = head + body;
   }
+
+  // ---- your totals: ranked bars, one per line ----
+  function rangeTest() {
+    const tk = todayKey();
+    if (state.totalsRange === 'year') { const y = tk.slice(0, 4); return (k) => k.startsWith(y) && k <= tk; }
+    if (state.totalsRange === 'all') return (k) => k <= tk;
+    const from = shift(tk, -29);
+    return (k) => k >= from && k <= tk;
+  }
+  function renderTotals() {
+    for (const b of $('totRange').querySelectorAll('[data-range]')) {
+      const on = b.dataset.range === state.totalsRange;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    }
+    if (!state.habits.length) { $('totals').innerHTML = '<div class="tot-empty">Add a line to start counting.</div>'; return; }
+    const inRange = rangeTest();
+    const keys = Object.keys(state.checks).filter(inRange);
+    const rows = state.habits.map((h, i) => ({ h, i, n: keys.filter((k) => state.checks[k][h.id] !== undefined && state.checks[k][h.id] !== false).length }));
+    rows.sort((a, b) => b.n - a.n || a.i - b.i);
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    const word = { '30': 'in the last 30 days', year: 'this year', all: 'all time' }[state.totalsRange];
+    $('totals').innerHTML = rows.map(({ h, n }) => {
+      const unit = isNum(h) ? 'logged' : n === 1 ? 'day' : 'days';
+      const tip = `${h.name || 'Untitled'}: ${n} ${isNum(h) ? 'days logged' : unit} ${word}` + (isNum(h) ? '' : ` · best streak ${bestStreak(h.id)}`);
+      return `<button class="tot-row${n ? '' : ' zero'}" data-tot="${h.id}" title="${esc(tip)}" aria-label="${esc(tip)}">
+        <div class="tot-top"><span class="tot-name">${esc(h.name) || 'Untitled'}</span><span class="tot-num"><b>${n}</b>${unit}</span></div>
+        <div class="tot-track"><i style="width:${(n / max) * 100}%"></i></div>
+      </button>`;
+    }).join('');
+  }
+  $('totRange').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-range]');
+    if (!b || b.dataset.range === state.totalsRange) return;
+    state.totalsRange = b.dataset.range;
+    save(); renderTotals();
+  });
+  $('totals').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-tot]');
+    if (r) openSheet(r.dataset.tot);
+  });
 
   // ---- top 3 for today ----
   function todayTodos() {
@@ -444,7 +485,7 @@
   });
 
   function render() {
-    renderTop(); renderCards(); renderGrid(); renderTop3();
+    renderTop(); renderCards(); renderGrid(); renderTop3(); renderTotals();
     if (screen === 'feed') renderFeed();
     if (screen === 'profile') renderProfile();
     if (screen === 'letter') renderLetter();
@@ -588,6 +629,7 @@
   }
 
   $('gridWrap').addEventListener('click', (e) => {
+    if (swallowClick && e.target.closest('th.name')) { swallowClick = false; return; }
     const cell = e.target.closest('.cell');
     if (cell && cell.classList.contains('num')) { openVal(cell.dataset.h, cell.dataset.k); return; }
     if (cell) {
@@ -596,12 +638,67 @@
       cell.setAttribute('aria-pressed', on);
       if (navigator.vibrate) navigator.vibrate(8);
       refreshRow(cell.dataset.h);
-      renderCards(); renderTop();
+      renderCards(); renderTop(); renderTotals();
       return;
     }
     const edit = e.target.closest('[data-edit]');
     if (edit) openSheet(edit.dataset.edit);
   });
+  // ---- hold a line's name, then drag it to a new spot ----
+  let drag = null, press = null, pressT = 0, swallowClick = false;
+  function clearPress() { clearTimeout(pressT); press = null; }
+  $('gridWrap').addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('tbody th.name [data-edit]');
+    if (!btn || e.button > 0 || state.habits.length < 2) return;
+    press = { x: e.clientX, y: e.clientY, row: btn.closest('tr') };
+    pressT = setTimeout(() => startDrag(press.y), e.pointerType === 'mouse' ? 220 : 380);
+  });
+  function startDrag(y) {
+    const row = press.row;
+    clearPress();
+    const rows = [...$('grid').querySelectorAll('tbody tr[data-row]')];
+    drag = { row, rows, from: rows.indexOf(row), to: rows.indexOf(row), y0: y, h: row.getBoundingClientRect().height };
+    row.classList.add('dragging');
+    document.body.classList.add('reordering');
+    if (navigator.vibrate) navigator.vibrate(12);
+  }
+  addEventListener('pointermove', (e) => {
+    if (press && !drag && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) clearPress();
+    if (!drag) return;
+    const n = drag.rows.length;
+    const dy = Math.max(-drag.from * drag.h - 10, Math.min((n - 1 - drag.from) * drag.h + 10, e.clientY - drag.y0));
+    const to = Math.max(0, Math.min(n - 1, drag.from + Math.round(dy / drag.h)));
+    if (to !== drag.to && navigator.vibrate) navigator.vibrate(4);
+    drag.to = to;
+    drag.rows.forEach((r, i) => {
+      let off = 0;
+      if (r === drag.row) off = dy;
+      else if (drag.from < to && i > drag.from && i <= to) off = -drag.h;
+      else if (drag.from > to && i >= to && i < drag.from) off = drag.h;
+      for (const c of r.children) c.style.transform = off ? `translateY(${off}px)` : '';
+    });
+  });
+  function endDrag() {
+    clearPress();
+    if (!drag) return;
+    const { from, to, rows, row } = drag;
+    for (const r of rows) for (const c of r.children) c.style.transform = '';
+    row.classList.remove('dragging');
+    document.body.classList.remove('reordering');
+    drag = null;
+    swallowClick = true;
+    setTimeout(() => { swallowClick = false; }, 450);
+    if (from !== to) {
+      const [moved] = state.habits.splice(from, 1);
+      state.habits.splice(to, 0, moved);
+      save(); render();
+    }
+  }
+  addEventListener('pointerup', endDrag);
+  addEventListener('pointercancel', endDrag);
+  document.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
+  $('gridWrap').addEventListener('contextmenu', (e) => { if (e.target.closest('th.name')) e.preventDefault(); });
+
   $('cards').addEventListener('click', (e) => {
     if (e.target.closest('#addCard')) { addHabit(); return; }
     const c = e.target.closest('[data-card]');
@@ -704,7 +801,7 @@
     const hid = valTarget.hid;
     valTarget = null;
     hideSheets();
-    renderGrid(); refreshRow(hid); renderCards(); renderTop();
+    renderGrid(); refreshRow(hid); renderCards(); renderTop(); renderTotals();
   }
   $('valSave').onclick = () => saveVal(false);
   $('valClear').onclick = () => saveVal(true);
