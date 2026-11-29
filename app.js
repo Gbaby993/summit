@@ -225,7 +225,7 @@
     const tab = name === 'letter' ? 'profile' : name;
     for (const b of document.querySelectorAll('.tabbar [data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
     if (name === 'feed') renderFeed();
-    if (name === 'profile') renderProfile();
+    if (name === 'profile') { renderProfile(); renderTotals(); }
     if (name === 'letter') renderLetter();
     if (name === 'daily') renderDaily();
     window.scrollTo({ top: 0 });
@@ -398,38 +398,41 @@
     if (state.totalsRange === 'year') { const y = tk.slice(0, 4); return (k) => k.startsWith(y) && k <= tk; }
     return (k) => k <= tk;
   }
+  const TOTAL_LISTS = ['totals', 'pTotals'];
+  function setTotalsHTML(html) { for (const id of TOTAL_LISTS) $(id).innerHTML = html; }
   function renderTotals() {
-    for (const b of $('totRange').querySelectorAll('[data-range]')) {
+    for (const b of document.querySelectorAll('.totals .range [data-range]')) {
       const on = b.dataset.range === state.totalsRange;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on);
     }
-    if (!state.habits.length) { $('totals').innerHTML = '<div class="tot-empty">Add a line to start counting.</div>'; return; }
+    if (!state.habits.length) { setTotalsHTML('<div class="tot-empty">Add a line to start counting.</div>'); return; }
     const inRange = rangeTest();
     const keys = Object.keys(state.checks).filter(inRange);
     const rows = state.habits.map((h, i) => ({ h, i, n: keys.filter((k) => state.checks[k][h.id] !== undefined && state.checks[k][h.id] !== false).length }));
     rows.sort((a, b) => b.n - a.n || a.i - b.i);
     const max = Math.max(1, ...rows.map((r) => r.n));
     const word = state.totalsRange === 'year' ? 'this year' : 'all time';
-    $('totals').innerHTML = rows.map(({ h, n }) => {
+    setTotalsHTML(rows.map(({ h, n }) => {
       const unit = isNum(h) ? 'logged' : n === 1 ? 'day' : 'days';
       const tip = `${h.name || 'Untitled'}: ${n} ${isNum(h) ? 'days logged' : unit} ${word}` + (isNum(h) ? '' : ` · best streak ${bestStreak(h.id)}`);
       return `<button class="tot-row${n ? '' : ' zero'}" data-tot="${h.id}" title="${esc(tip)}" aria-label="${esc(tip)}">
         <div class="tot-top"><span class="tot-name">${esc(h.name) || 'Untitled'}</span><span class="tot-num"><b>${n}</b>${unit}</span></div>
         <div class="tot-track"><i style="width:${(n / max) * 100}%"></i></div>
       </button>`;
-    }).join('');
+    }).join(''));
   }
-  $('totRange').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-range]');
-    if (!b || b.dataset.range === state.totalsRange) return;
-    state.totalsRange = b.dataset.range;
-    save(); renderTotals();
-  });
-  $('totals').addEventListener('click', (e) => {
-    const r = e.target.closest('[data-tot]');
-    if (r) openSheet(r.dataset.tot);
-  });
+  for (const sec of document.querySelectorAll('.totals')) {
+    sec.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-range]');
+      if (b) {
+        if (b.dataset.range !== state.totalsRange) { state.totalsRange = b.dataset.range; save(); renderTotals(); }
+        return;
+      }
+      const r = e.target.closest('[data-tot]');
+      if (r) openSheet(r.dataset.tot);
+    });
+  }
 
   // ---- top 3 for today ----
   function todayTodos() {
@@ -588,16 +591,21 @@
     { t: 'Time and place', lead: 'Vague intentions fail. Specific ones get done.', body: ['"I will train more" is a wish. "I will lift at 6:30 at the gym on 5th" is a plan. People who state when and where are far more likely to follow through.', 'The formula: I will [behavior] at [time] in [location].'], try: 'For each line on your grid, write the time and place for tomorrow. Put it in the Top 3.' },
     { t: 'The loop', lead: 'Every habit runs the same loop: cue, craving, response, reward.', body: ['Something prompts you. You want the change it promises. You act. You get something from it. Break any link and the habit stalls; strengthen all four and it locks in.', 'When a habit will not stick, find which link is weak.'], try: 'Take your weakest line and name its cue, its craving, its response and its reward. Fix the one that is missing.' },
   ];
-  function renderDaily() {
+  function todaysPage() {
     const dayNum = Math.round(dateFromKey(todayKey()).getTime() / 864e5);
     const i = dayNum % PAGES.length;
-    const p = PAGES[i];
+    return { i, p: PAGES[i] };
+  }
+  function renderDaily() {
+    const { i, p } = todaysPage();
     const t = new Date();
     $('dailyEyebrow').textContent = `${WD_L[t.getDay()]}, ${MONTHS_S[t.getMonth()]} ${t.getDate()}`;
     $('dailyTitle').textContent = p.t;
     $('dailyBody').innerHTML = `<div class="page-no">Page ${i + 1} of ${PAGES.length}</div>
       <p class="lead">${esc(p.lead)}</p>${p.body.map((b) => `<p>${esc(b)}</p>`).join('')}
-      <div class="try"><span>Try today</span><p>${esc(p.try)}</p></div>`;
+      <div class="try"><span>Try today</span><p>${esc(p.try)}</p></div>
+      <button class="ghost daily-share" id="dailyShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Share to story</button>`;
+    $('dailyShare').onclick = () => openShare('daily');
   }
 
   function refreshRow(hid) {
@@ -1388,6 +1396,64 @@
     ctx.fillText(s, x, y);
     ctx.restore();
   }
+  function wrapText(ctx, str, maxW, size, weight) {
+    ctx.save();
+    ctx.font = `${weight} ${size}px ${F}`;
+    try { ctx.letterSpacing = '0px'; } catch (_) {}
+    const lines = [];
+    let line = '';
+    for (const word of String(str).split(/\s+/)) {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = word; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+    ctx.restore();
+    return lines;
+  }
+  // Today's daily page as a story: title, the main line, and the "try today" box.
+  function drawDaily(ctx) {
+    const { p } = todaysPage();
+    const pad = shareStyle === 'sticker' ? 150 : 120;
+    const maxW = W - pad * 2;
+    const leadSize = 74, leadLH = 90, trySize = 42, tryLH = 58;
+    const lead = wrapText(ctx, p.lead, maxW, leadSize, 800);
+    const tryLines = wrapText(ctx, p.try, maxW - 80, trySize, 500);
+    const boxH = 70 + 26 + tryLines.length * tryLH + 30;
+    const blockH = 60 + 70 + lead.length * leadLH + 70 + boxH + 90;
+    let y = Math.round((H - blockH) / 2) + 40;
+
+    if (shareStyle === 'sticker') {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 10;
+      ctx.fillStyle = 'rgba(12,10,8,0.86)';
+      ctx.beginPath(); ctx.roundRect(pad - 60, y - 150, maxW + 120, blockH + 200, 48); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = 'rgba(227,154,58,0.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(pad - 60, y - 150, maxW + 120, blockH + 200, 48); ctx.stroke();
+      ctx.restore();
+    } else {
+      wordmark(ctx, Math.max(260, y - 170));
+    }
+    ctx.shadowColor = 'transparent';
+
+    if (shareStyle === 'sticker') { mark(ctx, pad - 8, y - 112, 64); txt(ctx, 'SUMMIT', pad + 66, y - 66, { size: 30, weight: 800, align: 'left', spacing: 9, alpha: 0.9 }); }
+    txt(ctx, `TODAY'S PAGE  ·  ${p.t.toUpperCase()}`, pad, y + 20, { size: 30, weight: 700, align: 'left', spacing: 7, color: '#f3bd6a' });
+    y += 60 + 70;
+    for (const l of lead) { txt(ctx, l, pad, y, { size: leadSize, weight: 800, align: 'left', spacing: -1 }); y += leadLH; }
+    y += 40;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(227,154,58,0.10)'; ctx.strokeStyle = 'rgba(227,154,58,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(pad, y, maxW, boxH, 32); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    txt(ctx, 'TRY TODAY', pad + 40, y + 70, { size: 28, weight: 800, align: 'left', spacing: 6, color: '#f3bd6a' });
+    let ty = y + 70 + 26 + tryLH - 8;
+    for (const l of tryLines) { txt(ctx, l, pad + 40, ty, { size: trySize, weight: 500, align: 'left', alpha: 0.92 }); ty += tryLH; }
+    y += boxH + 90;
+    txt(ctx, dateLine(), shareStyle === 'sticker' ? pad : W / 2, y, { size: 28, weight: 600, spacing: 6, alpha: 0.5, align: shareStyle === 'sticker' ? 'left' : 'center' });
+  }
   function bar(ctx, x, y, keys, hid, w, gap, h, checks) {
     const tk = todayKey();
     for (const k of keys) {
@@ -1428,7 +1494,9 @@
     const cx = W / 2, wk = weekKeys();
     const t = new Date();
 
-    if (shareTarget === 'all') {
+    if (shareTarget === 'daily') {
+      drawDaily(ctx);
+    } else if (shareTarget === 'all') {
       wordmark(ctx, 430);
       const prefix = key(t.getFullYear(), t.getMonth(), 1).slice(0, 7);
       const active = Object.keys(checks).filter((k) => k.startsWith(prefix) && Object.keys(checks[k]).length).length;
@@ -1478,9 +1546,10 @@
   const drawCard = () => drawCardFor(state);
 
   function openShare(target) {
+    if (target === 'daily' && shareTarget !== 'daily') shareStyle = 'card';
     shareTarget = target;
     const h = habitById(target);
-    $('shareTitle').textContent = target === 'all' ? MONTHS[new Date().getMonth()] : (h && h.name) || 'Summit';
+    $('shareTitle').textContent = target === 'daily' ? todaysPage().p.t : target === 'all' ? MONTHS[new Date().getMonth()] : (h && h.name) || 'Summit';
     setStyle(shareStyle);
     showSheet('share');
   }
@@ -1489,7 +1558,7 @@
     $('styleSticker').classList.toggle('on', s === 'sticker');
     $('styleCard').classList.toggle('on', s === 'card');
     $('shareHint').textContent = s === 'sticker'
-      ? 'Clear background. Save it, then in Instagram drop it on your photo as a sticker.'
+      ? (shareTarget === 'daily' ? 'Dark card on a clear background. Save it, then drop it on any photo in your Instagram story.' : 'Clear background. Save it, then in Instagram drop it on your photo as a sticker.')
       : 'Full story card. Share it straight to Instagram or save it.';
     drawCard();
   }

@@ -795,3 +795,10 @@ td.today .cell.num[aria-pressed="false"] .val { border-color: rgba(243,189,106,0
   .primary:hover { background: #ececec; }
   .checkin:hover { background: #f1f1f1; }
 }
+
+/* ---- daily page: share to story ---- */
+.daily-share { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 18px; padding: 14px 18px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+.daily-share svg { width: 19px; height: 19px; color: var(--amber-2); }
+
+/* ---- totals on the profile ---- */
+.profile-totals { padding: 18px 20px 22px; }
