@@ -2040,6 +2040,57 @@
     txt(ctx, p.t.toUpperCase(), cx, y + 60, { size: 30, weight: 800, spacing: 10, color: AMBER });
     wordmark(ctx, 1600);
   }
+  // Paper's layout on black, with the whole page: today's quote, the main line, both paragraphs and Try today.
+  function dailyNight(ctx) {
+    const { p, g } = todaysPage();
+    const BG = '#070707', FG = '#f2ece2', ACC = '#e39a3a';
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.strokeStyle = 'rgba(242,236,226,0.16)'; ctx.lineWidth = 2; ctx.strokeRect(60, 60, W - 120, H - 120); ctx.restore();
+    const x = 130, maxW = W - x * 2;
+    mark(ctx, x - 12, 250, 70, FG);
+    txt(ctx, 'SUMMIT', x + 72, 297, { size: 30, weight: 800, align: 'left', spacing: 10, color: FG });
+    txt(ctx, dateLine(), W - x, 297, { size: 26, weight: 600, align: 'right', spacing: 5, color: FG, alpha: 0.5 });
+    ctx.fillStyle = FG; ctx.fillRect(x, 340, maxW, 3);
+    txt(ctx, `TODAY'S PAGE · ${p.t.toUpperCase()}`, x, 450, { size: 28, weight: 700, align: 'left', spacing: 7, color: ACC });
+    const quoteText = g ? (g.head ? [g.head, ...(g.list || []), g.end].filter(Boolean) : [g.q]) : [];
+    // shrink everything together until the page fits above the bottom border
+    let s = 1, L;
+    for (; s >= 0.7; s -= 0.04) {
+      const z = (n) => Math.round(n * s);
+      L = { s, z,
+        quote: quoteText.map((t) => wrapText(ctx, t, maxW - 40, z(42), 400, SERIF, !g || !g.head)),
+        lead: wrapText(ctx, p.lead, maxW, z(76), 400, SERIF),
+        body: p.body.map((b) => wrapText(ctx, b, maxW, z(36), 400, SERIF)),
+        tl: wrapText(ctx, p.try, maxW - 50, z(38), 400, SERIF, true) };
+      const qH = L.quote.length ? L.quote.reduce((a, b) => a + b.length, 0) * z(58) + z(70) : 0;
+      const h = qH + L.lead.length * z(92) + z(30) + L.body.reduce((a, b) => a + b.length * z(52) + z(22), 0) + z(20) + z(96) + L.tl.length * z(54);
+      L.qH = qH;
+      if (530 + z(30) + h <= H - 140) break;
+    }
+    const z = L.z;
+    let y = 530;
+    if (L.quote.length) {
+      const top = y - z(42);
+      let qy = y;
+      for (const block of L.quote) for (const l of block) { txt(ctx, l, x + 40, qy, { size: z(42), weight: 400, align: 'left', font: SERIF, italic: !g.head, color: FG, alpha: 0.92 }); qy += z(58); }
+      ctx.fillStyle = ACC; ctx.fillRect(x, top, 6, qy - top - z(30));
+      y += L.qH;
+    }
+    y += z(30);
+    for (const l of L.lead) { txt(ctx, l, x, y, { size: z(76), weight: 400, align: 'left', font: SERIF, color: FG }); y += z(92); }
+    y += z(30);
+    for (const para of L.body) {
+      for (const l of para) { txt(ctx, l, x, y, { size: z(36), weight: 400, align: 'left', font: SERIF, color: FG, alpha: 0.72 }); y += z(52); }
+      y += z(22);
+    }
+    y += z(20);
+    ctx.fillStyle = 'rgba(227,154,58,0.08)';
+    ctx.fillRect(x, y, maxW, z(94) + L.tl.length * z(54));
+    ctx.fillStyle = ACC; ctx.fillRect(x, y, 6, z(94) + L.tl.length * z(54));
+    txt(ctx, 'TRY TODAY', x + 40, y + z(40), { size: z(24), weight: 800, align: 'left', spacing: 6, color: ACC });
+    let ty = y + z(96);
+    for (const l of L.tl) { txt(ctx, l, x + 40, ty, { size: z(38), weight: 400, align: 'left', font: SERIF, italic: true, color: FG }); ty += z(54); }
+  }
   // A notes-app page: plain serif, left aligned, the list one line per item.
   function vibeNote(ctx, g) {
     const x = 120, maxW = W - x * 2;
@@ -2111,6 +2162,7 @@
       { id: 'quote', name: 'Quote', draw: (ctx) => dailyQuote(ctx) },
       { id: 'quote-clear', name: 'Quote', clear: true, draw: (ctx) => dailyQuote(ctx, true) },
       { id: 'paper', name: 'Paper', draw: (ctx) => dailyPaper(ctx) },
+      { id: 'night', name: 'Paper Black', draw: (ctx) => dailyNight(ctx) },
     ],
   };
   const kindOf = (t) => (t === 'daily' ? 'daily' : t === 'all' ? 'all' : 'line');
