@@ -29,7 +29,7 @@
     } catch (_) {}
     return fill({ habits: [{ id: uid(), name: 'Gym' }, { id: uid(), name: 'Sober' }], checks: {} });
   }
-  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (!s.shareStyles || typeof s.shareStyles !== 'object') s.shareStyles = {}; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
+  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (s.showTotals === undefined) s.showTotals = true; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (!s.shareStyles || typeof s.shareStyles !== 'object') s.shareStyles = {}; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
     for (const h of s.habits) {
       if (h.kind === undefined && /^(weight|body ?weight)$/i.test(h.name || '') && !Object.keys(s.checks || {}).some((k) => s.checks[k] && s.checks[k][h.id])) { h.kind = 'num'; h.unit = 'lb'; }
     }
@@ -400,7 +400,9 @@
   }
   const TOTAL_LISTS = ['totals', 'pTotals'];
   function setTotalsHTML(html) { for (const id of TOTAL_LISTS) $(id).innerHTML = html; }
+  const onProfile = (h) => !h.hideOnProfile;
   function renderTotals() {
+    $('profileTotals').hidden = state.showTotals === false;
     for (const b of document.querySelectorAll('.totals .range [data-range]')) {
       const on = b.dataset.range === state.totalsRange;
       b.classList.toggle('on', on);
@@ -411,16 +413,21 @@
     const keys = Object.keys(state.checks).filter(inRange);
     const rows = state.habits.map((h, i) => ({ h, i, n: keys.filter((k) => state.checks[k][h.id] !== undefined && state.checks[k][h.id] !== false).length }));
     rows.sort((a, b) => b.n - a.n || a.i - b.i);
-    const max = Math.max(1, ...rows.map((r) => r.n));
     const word = state.totalsRange === 'year' ? 'this year' : 'all time';
-    setTotalsHTML(rows.map(({ h, n }) => {
+    const html = (list) => {
+      if (!list.length) return '<div class="tot-empty">No lines are shown here. Turn some on in Account and settings.</div>';
+      const max = Math.max(1, ...list.map((r) => r.n));
+      return list.map(({ h, n }) => {
       const unit = isNum(h) ? 'logged' : n === 1 ? 'day' : 'days';
       const tip = `${h.name || 'Untitled'}: ${n} ${isNum(h) ? 'days logged' : unit} ${word}` + (isNum(h) ? '' : ` · best streak ${bestStreak(h.id)}`);
       return `<button class="tot-row${n ? '' : ' zero'}" data-tot="${h.id}" title="${esc(tip)}" aria-label="${esc(tip)}">
         <div class="tot-top"><span class="tot-name">${esc(h.name) || 'Untitled'}</span><span class="tot-num"><b>${n}</b>${unit}</span></div>
         <div class="tot-track"><i style="width:${(n / max) * 100}%"></i></div>
       </button>`;
-    }).join(''));
+      }).join('');
+    };
+    $('totals').innerHTML = html(rows);
+    $('pTotals').innerHTML = html(rows.filter((r) => onProfile(r.h)));
   }
   for (const sec of document.querySelectorAll('.totals')) {
     sec.addEventListener('click', (e) => {
@@ -895,15 +902,30 @@
     $('userSports').value = (state.sports || []).join(', ');
     $('demoToggle').checked = state.demo !== false;
     $('sportsToggle').checked = !!state.showSports;
+    $('totalsToggle').checked = state.showTotals !== false;
+    renderVisList();
     showSheet('menu');
   }
+  function renderVisList() {
+    const on = $('totalsToggle').checked;
+    $('visList').hidden = !on || !state.habits.length;
+    $('visList').innerHTML = '<div class="vis-head">Lines friends can see</div>' + state.habits.map((h) =>
+      `<label class="vis-row"><span>${esc(h.name) || 'Untitled'}</span><input type="checkbox" data-vis="${h.id}"${onProfile(h) ? ' checked' : ''}></label>`).join('');
+  }
+  $('totalsToggle').addEventListener('change', () => { $('visList').hidden = !$('totalsToggle').checked || !state.habits.length; });
   function closeMenu() {
     state.name = $('userName').value.trim();
     state.bio = $('userBio').value.trim();
     state.sports = $('userSports').value.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12);
     state.demo = $('demoToggle').checked;
     state.showSports = $('sportsToggle').checked;
-    save(); hideSheets(); renderTop();
+    state.showTotals = $('totalsToggle').checked;
+    for (const box of $('visList').querySelectorAll('[data-vis]')) {
+      const h = habitById(box.dataset.vis);
+      if (!h) continue;
+      if (box.checked) delete h.hideOnProfile; else h.hideOnProfile = true;
+    }
+    save(); hideSheets(); renderTop(); renderTotals();
     if (screen === 'profile') renderProfile();
     if (screen === 'feed') renderFeed();
   }

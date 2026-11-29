@@ -104,7 +104,7 @@
     <button class="ghost block" id="profileShare">Share month</button>
   </div>
   <section class="sports" id="sports" aria-label="Sports"></section>
-  <section class="totals profile-totals">
+  <section class="totals profile-totals" id="profileTotals">
     <div class="top3-head">
       <span class="eyebrow">Your totals</span>
       <div class="range" role="tablist" aria-label="Range">
@@ -231,6 +231,8 @@
     <input id="userSports" type="text" maxlength="120" autocomplete="off" autocapitalize="none" placeholder="marathons, cycling, lifting">
   </label>
   <label class="switch-row"><span>Show sports on profile<small>Tags under your bio from the Sports field, or your lines if it's empty</small></span><input type="checkbox" id="sportsToggle"></label>
+  <label class="switch-row"><span>Show totals on profile<small>What friends see under your bio. Home always shows every line.</small></span><input type="checkbox" id="totalsToggle"></label>
+  <div class="vis-list" id="visList"></div>
   <label class="switch-row"><span>Show demo athletes<small>Sample people in stories and feed until real ones join</small></span><input type="checkbox" id="demoToggle" checked></label>
   <p class="muted">Your log lives on this device only. Export now and then to keep a copy.</p>
   <div class="sheet-actions">
