@@ -29,7 +29,7 @@
     } catch (_) {}
     return fill({ habits: [{ id: uid(), name: 'Gym' }, { id: uid(), name: 'Sober' }], checks: {} });
   }
-  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
+  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (!s.shareStyles || typeof s.shareStyles !== 'object') s.shareStyles = {}; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
     for (const h of s.habits) {
       if (h.kind === undefined && /^(weight|body ?weight)$/i.test(h.name || '') && !Object.keys(s.checks || {}).some((k) => s.checks[k] && s.checks[k][h.id])) { h.kind = 'num'; h.unit = 'lb'; }
     }
@@ -1196,8 +1196,8 @@
   function showStoryItem() {
     clearTimeout(svTimer);
     const id = svItems[svIndex];
-    shareTarget = id; shareStyle = 'card';
-    drawCardFor(svProfile);
+    shareTarget = id;
+    drawCardFor(svProfile, 'classic');
     $('svImg').src = $('shareCanvas').toDataURL('image/png');
     $('svSub').textContent = (id === 'all' ? MONTHS[new Date().getMonth()] : (habitIn(svProfile, id) || {}).name || '') + (svProfile.demo ? ' · demo' : '');
     $('svBars').innerHTML = svItems.map((_, i) => `<i class="${i < svIndex ? 'done' : i === svIndex ? 'live' : ''}"></i>`).join('');
@@ -1377,28 +1377,28 @@
   // ---- share to story (1080x1920 PNG) ----
   const F = 'system-ui, -apple-system, "Helvetica Neue", "Segoe UI", Arial, sans-serif';
   const W = 1080, H = 1920;
-  let shareTarget = null, shareStyle = 'sticker', shareFile = null, shareBlob = null;
+  let shareTarget = null, shareFile = null, shareBlob = null;
 
-  function mark(ctx, x, y, size) {
+  function mark(ctx, x, y, size, color = '#fff') {
     const pts = [[96, 352], [224, 176], [288, 264], [336, 208], [416, 352]].map(([px, py]) => [x + px / 512 * size, y + py / 512 * size]);
     ctx.save();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = size * 18 / 512; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = color; ctx.lineWidth = size * 18 / 512; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke();
     ctx.fillStyle = '#e39a3a'; ctx.beginPath(); ctx.arc(pts[1][0], pts[1][1], size * 16 / 512, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   function txt(ctx, s, x, y, o = {}) {
-    const { size = 40, weight = 600, color = '#fff', align = 'center', spacing = 0, alpha = 1 } = o;
+    const { size = 40, weight = 600, color = '#fff', align = 'center', spacing = 0, alpha = 1, font = F, italic = false } = o;
     ctx.save();
     ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
-    ctx.font = `${weight} ${size}px ${F}`;
+    ctx.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${font}`;
     try { ctx.letterSpacing = spacing + 'px'; } catch (_) {}
     ctx.fillText(s, x, y);
     ctx.restore();
   }
-  function wrapText(ctx, str, maxW, size, weight) {
+  function wrapText(ctx, str, maxW, size, weight, font = F, italic = false) {
     ctx.save();
-    ctx.font = `${weight} ${size}px ${F}`;
+    ctx.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${font}`;
     try { ctx.letterSpacing = '0px'; } catch (_) {}
     const lines = [];
     let line = '';
@@ -1412,9 +1412,9 @@
     return lines;
   }
   // Today's daily page as a story: title, the main line, and the "try today" box.
-  function drawDaily(ctx) {
+  function drawDaily(ctx, clear) {
     const { p } = todaysPage();
-    const pad = shareStyle === 'sticker' ? 150 : 120;
+    const pad = clear ? 150 : 120;
     const maxW = W - pad * 2;
     const leadSize = 74, leadLH = 90, trySize = 42, tryLH = 58;
     const lead = wrapText(ctx, p.lead, maxW, leadSize, 800);
@@ -1422,8 +1422,7 @@
     const boxH = 70 + 26 + tryLines.length * tryLH + 30;
     const blockH = 60 + 70 + lead.length * leadLH + 70 + boxH + 90;
     let y = Math.round((H - blockH) / 2) + 40;
-
-    if (shareStyle === 'sticker') {
+    if (clear) {
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 10;
       ctx.fillStyle = 'rgba(12,10,8,0.86)';
@@ -1433,17 +1432,15 @@
       ctx.strokeStyle = 'rgba(227,154,58,0.35)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(pad - 60, y - 150, maxW + 120, blockH + 200, 48); ctx.stroke();
       ctx.restore();
+      mark(ctx, pad - 8, y - 112, 64);
+      txt(ctx, 'SUMMIT', pad + 66, y - 66, { size: 30, weight: 800, align: 'left', spacing: 9, alpha: 0.9 });
     } else {
       wordmark(ctx, Math.max(260, y - 170));
     }
-    ctx.shadowColor = 'transparent';
-
-    if (shareStyle === 'sticker') { mark(ctx, pad - 8, y - 112, 64); txt(ctx, 'SUMMIT', pad + 66, y - 66, { size: 30, weight: 800, align: 'left', spacing: 9, alpha: 0.9 }); }
     txt(ctx, `TODAY'S PAGE  ·  ${p.t.toUpperCase()}`, pad, y + 20, { size: 30, weight: 700, align: 'left', spacing: 7, color: '#f3bd6a' });
     y += 60 + 70;
     for (const l of lead) { txt(ctx, l, pad, y, { size: leadSize, weight: 800, align: 'left', spacing: -1 }); y += leadLH; }
     y += 40;
-
     ctx.save();
     ctx.fillStyle = 'rgba(227,154,58,0.10)'; ctx.strokeStyle = 'rgba(227,154,58,0.55)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(pad, y, maxW, boxH, 32); ctx.fill(); ctx.stroke();
@@ -1452,7 +1449,7 @@
     let ty = y + 70 + 26 + tryLH - 8;
     for (const l of tryLines) { txt(ctx, l, pad + 40, ty, { size: trySize, weight: 500, align: 'left', alpha: 0.92 }); ty += tryLH; }
     y += boxH + 90;
-    txt(ctx, dateLine(), shareStyle === 'sticker' ? pad : W / 2, y, { size: 28, weight: 600, spacing: 6, alpha: 0.5, align: shareStyle === 'sticker' ? 'left' : 'center' });
+    txt(ctx, dateLine(), clear ? pad : W / 2, y, { size: 28, weight: 600, spacing: 6, alpha: 0.5, align: clear ? 'left' : 'center' });
   }
   function bar(ctx, x, y, keys, hid, w, gap, h, checks) {
     const tk = todayKey();
@@ -1466,104 +1463,470 @@
       x += w + gap;
     }
   }
-  function wordmark(ctx, y) {
+  function wordmark(ctx, y, color = '#fff') {
     const x0 = W / 2 - 150;
-    mark(ctx, x0, y - 54, 76);
-    txt(ctx, 'SUMMIT', x0 + 98, y, { size: 44, weight: 800, align: 'left', spacing: 12 });
+    mark(ctx, x0, y - 54, 76, color);
+    txt(ctx, 'SUMMIT', x0 + 98, y, { size: 44, weight: 800, align: 'left', spacing: 12, color });
   }
   function dateLine() {
     const t = new Date();
     return `${MONTHS_S[t.getMonth()].toUpperCase()} ${t.getDate()}, ${t.getFullYear()}`;
   }
 
-  // Draws the current shareTarget for a given profile (yours by default) into the share canvas.
-  function drawCardFor(profile) {
+  // ---------- share styles ----------
+  const SERIF = 'Georgia, "Times New Roman", "Iowan Old Style", serif';
+  const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace';
+  const INK = '#1c1712', CREAM = '#f2ece2', AMBER = '#f3bd6a';
+
+  function bgCard(ctx) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#070707'); g.addColorStop(0.55, '#110b06'); g.addColorStop(1, '#8a4613');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const r = ctx.createRadialGradient(W * 0.2, -80, 40, W * 0.2, -80, 950);
+    r.addColorStop(0, 'rgba(222,150,52,0.55)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
+  }
+  function bgPaper(ctx) {
+    ctx.fillStyle = CREAM; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(28,23,18,0.18)'; ctx.lineWidth = 2;
+    ctx.strokeRect(60, 60, W - 120, H - 120);
+    ctx.restore();
+  }
+  function bgBlack(ctx, glow = 0.18) {
+    ctx.fillStyle = '#040404'; ctx.fillRect(0, 0, W, H);
+    const r = ctx.createRadialGradient(W / 2, H * 0.48, 20, W / 2, H * 0.48, 760);
+    r.addColorStop(0, `rgba(227,154,58,${glow})`); r.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
+  }
+  function bgTerminal(ctx) {
+    ctx.fillStyle = '#0a0a09'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,0.025)';
+    for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 2);
+  }
+  const softShadow = (ctx) => { ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 6; };
+  const noShadow = (ctx) => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; };
+
+  // Everything a line style needs, for check lines and number lines alike.
+  function lineData(profile, hid) {
     const checks = profile.checks;
+    const h = habitIn(profile, hid);
+    if (!h) return null;
+    const tk = todayKey(), t = new Date(), y = t.getFullYear(), m = t.getMonth();
+    const dim = new Date(y, m + 1, 0).getDate();
+    const wk = weekKeys();
+    const month = Array.from({ length: dim }, (_, i) => {
+      const k = key(y, m, i + 1);
+      const raw = checks[k] && checks[k][hid];
+      return { d: i + 1, k, on: raw !== undefined && raw !== false, v: typeof raw === 'number' ? raw : null, future: k > tk, today: k === tk };
+    });
+    const mcount = month.filter((x) => x.on).length;
+    const total = Object.keys(checks).filter((k) => k <= tk && checks[k][hid] !== undefined && checks[k][hid] !== false).length;
+    const weekDone = wk.filter((k) => isDoneIn(checks, hid, k)).length;
+    const base = { h, hid, checks, name: h.name || 'Untitled', wk, month, mcount, dim, total, weekDone, monthName: MONTHS[m] };
+    if (isNum(h)) {
+      const ks = Object.keys(checks).filter((k) => k <= tk && typeof checks[k][hid] === 'number').sort();
+      const last = ks.length ? checks[ks[ks.length - 1]][hid] : null;
+      const firstM = (month.find((x) => x.v !== null) || {}).v;
+      const diff = last !== null && firstM !== undefined ? Math.round((last - firstM) * 10) / 10 : 0;
+      const unit = (h.unit || '').toUpperCase();
+      return { ...base, num: true, unit,
+        hero: last === null ? '—' : fmtVal(last), heroLabel: unit ? `${unit} · LATEST` : 'LATEST',
+        stats: [['THIS MONTH', (diff > 0 ? '+' : '') + fmtVal(diff)], ['LOGGED', String(mcount)], ['ALL TIME', String(total)]],
+        streak: 0, best: 0 };
+    }
+    const streak = streakAtIn(checks, hid, tk), best = bestStreak(hid, checks);
+    return { ...base, num: false, unit: '',
+      hero: String(streak), heroLabel: 'DAY STREAK',
+      stats: [['THIS WEEK', `${weekDone}/7`], ['THIS MONTH', String(mcount)], ['BEST', String(best)]],
+      streak, best };
+  }
+
+  // --- line styles ---
+  function lineClassic(ctx, d) {
+    const cx = W / 2;
+    softShadow(ctx);
+    wordmark(ctx, 540);
+    txt(ctx, d.name.toUpperCase(), cx, 700, { size: 46, weight: 700, spacing: 10, alpha: 0.8 });
+    txt(ctx, d.hero, cx, 980, { size: d.hero.length > 4 ? 230 : 320, weight: 800, spacing: -12 });
+    txt(ctx, d.heroLabel, cx, 1050, { size: 40, weight: 700, spacing: 10, alpha: 0.8 });
+    bar(ctx, cx - (7 * 96 + 6 * 14) / 2, 1120, d.wk, d.hid, 96, 14, 14, d.checks);
+    d.stats.forEach(([label, val], i) => {
+      const x = cx + (i - 1) * 300;
+      txt(ctx, label, x, 1250, { size: 28, weight: 700, spacing: 6, alpha: 0.6 });
+      txt(ctx, val, x, 1335, { size: 78, weight: 800 });
+    });
+    txt(ctx, dateLine(), cx, 1440, { size: 30, weight: 600, spacing: 6, alpha: 0.5 });
+  }
+  function lineStack(ctx, d) {
+    softShadow(ctx);
+    const x = 130;
+    mark(ctx, x - 14, 380, 80);
+    txt(ctx, 'SUMMIT', x + 80, 430, { size: 36, weight: 800, align: 'left', spacing: 10 });
+    txt(ctx, d.name, x, 590, { size: 84, weight: 800, align: 'left', spacing: -1 });
+    const items = [[d.heroLabel, d.hero], ...d.stats];
+    let y = 720;
+    for (const [label, val] of items) {
+      txt(ctx, label, x, y, { size: 30, weight: 700, align: 'left', spacing: 6, alpha: 0.75 });
+      txt(ctx, val, x, y + 130, { size: 140, weight: 800, align: 'left', spacing: -4 });
+      y += 205;
+    }
+    txt(ctx, dateLine(), x, y + 10, { size: 28, weight: 600, align: 'left', spacing: 6, alpha: 0.55 });
+  }
+  function lineMonth(ctx, d) {
+    bgCard(ctx);
+    const cx = W / 2;
+    wordmark(ctx, 330);
+    txt(ctx, d.name.toUpperCase(), cx, 450, { size: 44, weight: 700, spacing: 10, alpha: 0.85 });
+    txt(ctx, d.monthName.toUpperCase(), cx, 505, { size: 28, weight: 700, spacing: 8, color: AMBER });
+    const cell = 108, gap = 18, x0 = (W - (7 * cell + 6 * gap)) / 2;
+    ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((l, i) => txt(ctx, l, x0 + i * (cell + gap) + cell / 2, 600, { size: 26, weight: 700, alpha: 0.45 }));
+    const first = (new Date(dateFromKey(d.month[0].k)).getDay() + 6) % 7;
+    let y = 630;
+    d.month.forEach((day, i) => {
+      const col = (first + i) % 7, row = Math.floor((first + i) / 7);
+      const x = x0 + col * (cell + gap), yy = y + row * (cell + gap);
+      ctx.save();
+      if (day.on) {
+        const g = ctx.createLinearGradient(x, yy, x + cell, yy + cell);
+        g.addColorStop(0, '#f6c77c'); g.addColorStop(1, '#e39a3a');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.roundRect(x, yy, cell, cell, 26); ctx.fill();
+      } else {
+        ctx.globalAlpha = day.future ? 0.35 : 1;
+        ctx.strokeStyle = day.today ? 'rgba(243,189,106,0.8)' : 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 3;
+        if (day.future) ctx.setLineDash([10, 10]);
+        ctx.beginPath(); ctx.roundRect(x + 1.5, yy + 1.5, cell - 3, cell - 3, 26); ctx.stroke();
+      }
+      ctx.restore();
+      const label = d.num && day.v !== null ? fmtVal(day.v) : String(day.d);
+      txt(ctx, label, x + cell / 2, yy + cell / 2 + 12, { size: d.num && day.v !== null ? 28 : 32, weight: 700, color: day.on ? '#1a1105' : '#fff', alpha: day.on ? 1 : day.future ? 0.3 : 0.55 });
+    });
+    const rows = Math.ceil((first + d.dim) / 7);
+    y += rows * (cell + gap) + 80;
+    txt(ctx, `${d.mcount} / ${d.dim}`, cx, y, { size: 110, weight: 800, spacing: -3 });
+    txt(ctx, d.num ? 'DAYS LOGGED' : (d.streak ? `DAYS  ·  ▲ ${d.streak} STREAK` : 'DAYS THIS MONTH'), cx, y + 60, { size: 30, weight: 700, spacing: 7, alpha: 0.75 });
+  }
+  function lineRing(ctx, d) {
+    bgCard(ctx);
+    const cx = W / 2, cy = 900, r = 300;
+    wordmark(ctx, 400);
+    ctx.save();
+    ctx.lineWidth = 46; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    const frac = Math.max(0.001, d.mcount / d.dim);
+    const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    g.addColorStop(0, '#f6c77c'); g.addColorStop(1, '#e39a3a');
+    ctx.strokeStyle = g;
+    ctx.shadowColor = 'rgba(227,154,58,0.55)'; ctx.shadowBlur = 40;
+    ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    txt(ctx, d.hero, cx, cy + 70, { size: d.hero.length > 4 ? 150 : 210, weight: 800, spacing: -8 });
+    txt(ctx, d.heroLabel, cx, cy + 135, { size: 30, weight: 700, spacing: 7, alpha: 0.75 });
+    txt(ctx, d.name.toUpperCase(), cx, 1330, { size: 48, weight: 800, spacing: 10 });
+    txt(ctx, `${d.mcount} OF ${d.dim} DAYS IN ${d.monthName.toUpperCase()}`, cx, 1395, { size: 30, weight: 700, spacing: 6, color: AMBER });
+    txt(ctx, dateLine(), cx, 1470, { size: 28, weight: 600, spacing: 6, alpha: 0.5 });
+  }
+  function lineNeon(ctx, d) {
+    bgBlack(ctx, 0.14);
+    const cx = W / 2;
+    const glow = (fn, blur = 50) => {
+      ctx.save(); ctx.shadowColor = 'rgba(255,170,60,0.95)'; ctx.shadowBlur = blur; fn(); fn(); ctx.restore();
+    };
+    wordmark(ctx, 420);
+    glow(() => txt(ctx, d.name.toUpperCase(), cx, 640, { size: 52, weight: 800, spacing: 14, color: '#ffd9a0' }), 30);
+    glow(() => txt(ctx, d.hero, cx, 1050, { size: d.hero.length > 4 ? 260 : 380, weight: 800, spacing: -10, color: '#fff3df' }), 70);
+    glow(() => txt(ctx, d.heroLabel, cx, 1135, { size: 40, weight: 800, spacing: 12, color: '#ffc879' }), 26);
+    ctx.save(); ctx.shadowColor = 'rgba(255,170,60,0.9)'; ctx.shadowBlur = 24;
+    bar(ctx, cx - (7 * 96 + 6 * 14) / 2, 1200, d.wk, d.hid, 96, 14, 14, d.checks);
+    ctx.restore();
+    txt(ctx, d.stats.map(([l, v]) => `${l} ${v}`).join('   ·   '), cx, 1320, { size: 28, weight: 700, spacing: 4, alpha: 0.6 });
+    txt(ctx, dateLine(), cx, 1400, { size: 28, weight: 600, spacing: 6, alpha: 0.45 });
+  }
+  function linePaper(ctx, d) {
+    bgPaper(ctx);
+    const x = 130;
+    mark(ctx, x - 12, 250, 70, INK);
+    txt(ctx, 'SUMMIT', x + 72, 297, { size: 30, weight: 800, align: 'left', spacing: 10, color: INK });
+    txt(ctx, dateLine(), W - x, 297, { size: 26, weight: 600, align: 'right', spacing: 5, color: INK, alpha: 0.55 });
+    ctx.fillStyle = INK; ctx.fillRect(x, 340, W - x * 2, 3);
+    txt(ctx, d.name, x, 520, { size: 120, weight: 400, align: 'left', font: SERIF, italic: true, color: INK });
+    txt(ctx, d.hero, x - 10, 1010, { size: d.hero.length > 4 ? 300 : 440, weight: 700, align: 'left', font: SERIF, color: INK, spacing: -10 });
+    txt(ctx, d.heroLabel, x, 1175, { size: 34, weight: 700, align: 'left', spacing: 10, color: '#a5561a' });
+    ctx.fillStyle = 'rgba(28,23,18,0.25)'; ctx.fillRect(x, 1225, W - x * 2, 2);
+    d.stats.forEach(([label, val], i) => {
+      const xx = x + i * ((W - x * 2) / 3);
+      txt(ctx, label, xx, 1300, { size: 24, weight: 700, align: 'left', spacing: 5, color: INK, alpha: 0.6 });
+      txt(ctx, val, xx, 1390, { size: 84, weight: 700, align: 'left', font: SERIF, color: INK });
+    });
+    txt(ctx, '“Small steps, every day.”', x, 1540, { size: 40, weight: 400, align: 'left', font: SERIF, italic: true, color: INK, alpha: 0.7 });
+  }
+  function lineTerminal(ctx, d) {
+    bgTerminal(ctx);
+    const x = 100, size = 42, lh = 66;
+    let y = 470;
+    const line = (str, o = {}) => { txt(ctx, str, x, y, { size, weight: 500, align: 'left', font: MONO, color: '#e9e4da', ...o }); y += lh; };
+    const slug = d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'line';
+    txt(ctx, '● ● ●', x, 360, { size: 34, weight: 700, align: 'left', font: MONO, color: '#e39a3a', alpha: 0.8 });
+    line(`summit ~ % streak --line ${slug}`, { color: AMBER });
+    y += 20;
+    const pad = (l) => (l.toLowerCase() + ' '.repeat(14)).slice(0, 13);
+    line(`${pad('line')}${d.name.toLowerCase()}`);
+    line(`${pad(d.num ? 'latest' : 'streak')}${d.hero}${d.num ? (d.unit ? ' ' + d.unit.toLowerCase() : '') : ' days'}`, { color: '#fff', weight: 700 });
+    for (const [l, v] of d.stats) line(`${pad(l)}${v}`);
+    y += 20;
+    const blocks = d.wk.map((k) => (isDoneIn(d.checks, d.hid, k) ? '■' : k > todayKey() ? '·' : '□')).join(' ');
+    line(`[ ${blocks} ]`, { color: AMBER });
+    line('  this week', { alpha: 0.5 });
+    y += 30;
+    line('> keep going', { color: '#fff' });
+    ctx.fillStyle = AMBER; ctx.fillRect(x + 330, y - lh - 36, 24, 44);
+    txt(ctx, dateLine().toLowerCase(), x, 1560, { size: 28, weight: 500, align: 'left', font: MONO, alpha: 0.45 });
+  }
+
+  // --- month (all lines) styles ---
+  function allData(profile) {
+    const t = new Date(), y = t.getFullYear(), m = t.getMonth();
+    const prefix = key(y, m, 1).slice(0, 7);
+    const active = Object.keys(profile.checks).filter((k) => k.startsWith(prefix) && Object.keys(profile.checks[k]).length).length;
+    return { profile, checks: profile.checks, y, m, dim: new Date(y, m + 1, 0).getDate(), active, monthName: MONTHS[m],
+      rows: profile.habits.map((h) => ({ h, name: h.name || 'Untitled', streak: isNum(h) ? 0 : streakAtIn(profile.checks, h.id, todayKey()) })) };
+  }
+  function allClassic(ctx, a) {
+    const cx = W / 2, wk = weekKeys();
+    softShadow(ctx);
+    wordmark(ctx, 360);
+    txt(ctx, String(a.active), cx, 640, { size: 230, weight: 800, spacing: -8 });
+    txt(ctx, `DAYS ACTIVE IN ${a.monthName.toUpperCase()}`, cx, 712, { size: 34, weight: 700, spacing: 8, alpha: 0.75 });
+    let y = 840;
+    for (const r of a.rows.slice(0, 5)) {
+      txt(ctx, r.name, 180, y, { size: 54, weight: 700, align: 'left' });
+      txt(ctx, r.streak ? `▲ ${r.streak}` : '—', 900, y, { size: 54, weight: 800, align: 'right', color: r.streak ? AMBER : '#fff', alpha: r.streak ? 1 : 0.4 });
+      bar(ctx, 180, y + 30, wk, r.h.id, 86, 12, 12, a.checks);
+      y += 138;
+    }
+    if (a.rows.length > 5) { txt(ctx, `+${a.rows.length - 5} more`, 180, y + 10, { size: 36, align: 'left', alpha: 0.6 }); y += 60; }
+    txt(ctx, dateLine(), cx, y + 40, { size: 30, weight: 600, spacing: 6, alpha: 0.5 });
+  }
+  function allMatrix(ctx, a) {
+    bgCard(ctx);
+    const cx = W / 2;
+    wordmark(ctx, 330);
+    txt(ctx, `${a.monthName.toUpperCase()}`, cx, 450, { size: 40, weight: 800, spacing: 12 });
+    txt(ctx, `${a.active} DAYS ACTIVE`, cx, 505, { size: 28, weight: 700, spacing: 7, color: AMBER });
+    const rows = a.rows.slice(0, 11);
+    const nameW = 250, x0 = 90, gridW = W - x0 * 2 - nameW;
+    const pitch = gridW / a.dim, dot = Math.min(18, pitch - 4);
+    const rowH = Math.min(86, 900 / Math.max(1, rows.length));
+    let y = 600;
+    const tk = todayKey();
+    for (const r of rows) {
+      ctx.save(); ctx.font = `700 34px ${F}`; let nm = r.name;
+      while (ctx.measureText(nm).width > nameW - 24 && nm.length > 3) nm = nm.slice(0, -2);
+      if (nm !== r.name) nm = nm.trimEnd() + '…';
+      ctx.restore();
+      txt(ctx, nm, x0, y + dot / 2 + 12, { size: 34, weight: 700, align: 'left' });
+      for (let i = 0; i < a.dim; i++) {
+        const k = key(a.y, a.m, i + 1);
+        const on = isDoneIn(a.checks, r.h.id, k);
+        ctx.save();
+        ctx.globalAlpha = on ? 1 : k > tk ? 0.08 : 0.2;
+        ctx.fillStyle = on ? AMBER : '#fff';
+        ctx.beginPath(); ctx.roundRect(x0 + nameW + i * pitch, y, dot, dot, dot / 2); ctx.fill();
+        ctx.restore();
+      }
+      y += rowH;
+    }
+    if (a.rows.length > rows.length) { txt(ctx, `+${a.rows.length - rows.length} more`, x0, y + 20, { size: 30, align: 'left', alpha: 0.55 }); y += 50; }
+    txt(ctx, dateLine(), cx, Math.max(y + 80, 1480), { size: 28, weight: 600, spacing: 6, alpha: 0.5 });
+  }
+  function allPaper(ctx, a) {
+    bgPaper(ctx);
+    const x = 130;
+    mark(ctx, x - 12, 250, 70, INK);
+    txt(ctx, 'SUMMIT', x + 72, 297, { size: 30, weight: 800, align: 'left', spacing: 10, color: INK });
+    txt(ctx, dateLine(), W - x, 297, { size: 26, weight: 600, align: 'right', spacing: 5, color: INK, alpha: 0.55 });
+    ctx.fillStyle = INK; ctx.fillRect(x, 340, W - x * 2, 3);
+    txt(ctx, a.monthName, x, 500, { size: 130, weight: 400, align: 'left', font: SERIF, italic: true, color: INK });
+    txt(ctx, `${a.active} days active`, x, 580, { size: 40, weight: 400, align: 'left', font: SERIF, color: '#a5561a' });
+    let y = 720;
+    for (const r of a.rows.slice(0, 9)) {
+      txt(ctx, r.name, x, y, { size: 52, weight: 400, align: 'left', font: SERIF, color: INK });
+      txt(ctx, r.streak ? String(r.streak) : '—', W - x, y, { size: 52, weight: 700, align: 'right', font: SERIF, color: INK, alpha: r.streak ? 1 : 0.4 });
+      ctx.fillStyle = 'rgba(28,23,18,0.15)'; ctx.fillRect(x, y + 28, W - x * 2, 2);
+      y += 92;
+    }
+    txt(ctx, 'streak, in days', W - x, y + 10, { size: 28, weight: 400, align: 'right', font: SERIF, italic: true, color: INK, alpha: 0.55 });
+  }
+  function allTerminal(ctx, a) {
+    bgTerminal(ctx);
+    const x = 100, size = 40, lh = 62;
+    let y = 470;
+    const line = (str, o = {}) => { txt(ctx, str, x, y, { size, weight: 500, align: 'left', font: MONO, color: '#e9e4da', ...o }); y += lh; };
+    txt(ctx, '● ● ●', x, 360, { size: 34, weight: 700, align: 'left', font: MONO, color: '#e39a3a', alpha: 0.8 });
+    line(`summit ~ % month --${a.monthName.toLowerCase()}`, { color: AMBER });
+    y += 16;
+    line(`active days  ${a.active}/${a.dim}`, { color: '#fff', weight: 700 });
+    y += 16;
+    for (const r of a.rows.slice(0, 10)) {
+      const nm = (r.name.toLowerCase() + ' '.repeat(20)).slice(0, 18);
+      line(`${nm} ${r.streak ? '▲ ' + r.streak : '-'}`, { alpha: r.streak ? 1 : 0.55 });
+    }
+    y += 24;
+    line('> keep going', { color: '#fff' });
+    ctx.fillStyle = AMBER; ctx.fillRect(x + 312, y - lh - 34, 22, 42);
+  }
+
+  // --- daily styles ---
+  function dailyQuote(ctx) {
+    const { p } = todaysPage();
+    bgBlack(ctx, 0.2);
+    const cx = W / 2, maxW = 840;
+    const lines = wrapText(ctx, p.lead, maxW, 86, 400, SERIF, true);
+    const lh = 108, blockH = lines.length * lh;
+    let y = Math.round(H / 2 - blockH / 2) + 40;
+    txt(ctx, '“', cx, y - 70, { size: 220, weight: 700, font: SERIF, color: '#e39a3a' });
+    for (const l of lines) { txt(ctx, l, cx, y, { size: 86, weight: 400, font: SERIF, italic: true }); y += lh; }
+    txt(ctx, p.t.toUpperCase(), cx, y + 60, { size: 30, weight: 800, spacing: 10, color: AMBER });
+    wordmark(ctx, 1600);
+  }
+  function dailyPaper(ctx) {
+    const { p } = todaysPage();
+    bgPaper(ctx);
+    const x = 130, maxW = W - x * 2;
+    mark(ctx, x - 12, 250, 70, INK);
+    txt(ctx, 'SUMMIT', x + 72, 297, { size: 30, weight: 800, align: 'left', spacing: 10, color: INK });
+    txt(ctx, dateLine(), W - x, 297, { size: 26, weight: 600, align: 'right', spacing: 5, color: INK, alpha: 0.55 });
+    ctx.fillStyle = INK; ctx.fillRect(x, 340, maxW, 3);
+    txt(ctx, `TODAY'S PAGE · ${p.t.toUpperCase()}`, x, 450, { size: 28, weight: 700, align: 'left', spacing: 7, color: '#a5561a' });
+    let y = 560;
+    for (const l of wrapText(ctx, p.lead, maxW, 76, 400, SERIF)) { txt(ctx, l, x, y, { size: 76, weight: 400, align: 'left', font: SERIF, color: INK }); y += 92; }
+    y += 30;
+    for (const para of p.body.slice(0, 2)) {
+      for (const l of wrapText(ctx, para, maxW, 36, 400, SERIF)) { txt(ctx, l, x, y, { size: 36, weight: 400, align: 'left', font: SERIF, color: INK, alpha: 0.8 }); y += 52; }
+      y += 22;
+    }
+    y += 20;
+    ctx.fillStyle = INK; ctx.fillRect(x, y, 6, 1);
+    const tl = wrapText(ctx, p.try, maxW - 50, 38, 400, SERIF, true);
+    ctx.fillStyle = '#a5561a'; ctx.fillRect(x, y, 6, 70 + tl.length * 54);
+    txt(ctx, 'TRY TODAY', x + 40, y + 40, { size: 24, weight: 800, align: 'left', spacing: 6, color: '#a5561a' });
+    let ty = y + 96;
+    for (const l of tl) { txt(ctx, l, x + 40, ty, { size: 38, weight: 400, align: 'left', font: SERIF, italic: true, color: INK }); ty += 54; }
+  }
+
+  const STYLES = {
+    line: [
+      { id: 'classic', name: 'Classic', draw: (ctx, pr) => { bgCard(ctx); lineClassic(ctx, lineData(pr, shareTarget)); } },
+      { id: 'clear', name: 'Clear', clear: true, draw: (ctx, pr) => lineClassic(ctx, lineData(pr, shareTarget)) },
+      { id: 'stack', name: 'Stack', clear: true, draw: (ctx, pr) => lineStack(ctx, lineData(pr, shareTarget)) },
+      { id: 'month', name: 'Month', draw: (ctx, pr) => lineMonth(ctx, lineData(pr, shareTarget)) },
+      { id: 'ring', name: 'Ring', draw: (ctx, pr) => lineRing(ctx, lineData(pr, shareTarget)) },
+      { id: 'neon', name: 'Neon', draw: (ctx, pr) => lineNeon(ctx, lineData(pr, shareTarget)) },
+      { id: 'paper', name: 'Paper', draw: (ctx, pr) => linePaper(ctx, lineData(pr, shareTarget)) },
+      { id: 'terminal', name: 'Terminal', draw: (ctx, pr) => lineTerminal(ctx, lineData(pr, shareTarget)) },
+    ],
+    all: [
+      { id: 'classic', name: 'Classic', draw: (ctx, pr) => { bgCard(ctx); allClassic(ctx, allData(pr)); } },
+      { id: 'clear', name: 'Clear', clear: true, draw: (ctx, pr) => allClassic(ctx, allData(pr)) },
+      { id: 'matrix', name: 'Matrix', draw: (ctx, pr) => allMatrix(ctx, allData(pr)) },
+      { id: 'paper', name: 'Paper', draw: (ctx, pr) => allPaper(ctx, allData(pr)) },
+      { id: 'terminal', name: 'Terminal', draw: (ctx, pr) => allTerminal(ctx, allData(pr)) },
+    ],
+    daily: [
+      { id: 'card', name: 'Card', draw: (ctx) => { bgCard(ctx); drawDaily(ctx, false); } },
+      { id: 'clear', name: 'Clear', clear: true, draw: (ctx) => drawDaily(ctx, true) },
+      { id: 'quote', name: 'Quote', draw: (ctx) => dailyQuote(ctx) },
+      { id: 'paper', name: 'Paper', draw: (ctx) => dailyPaper(ctx) },
+    ],
+  };
+  const kindOf = (t) => (t === 'daily' ? 'daily' : t === 'all' ? 'all' : 'line');
+  function styleList() { return STYLES[kindOf(shareTarget)]; }
+  function curStyle() {
+    const list = styleList();
+    return list.find((x) => x.id === state.shareStyles[kindOf(shareTarget)]) || list[0];
+  }
+
+  // Draws the current shareTarget in a style for a given profile (yours by default) into the share canvas.
+  function drawCardFor(profile, styleId) {
     const c = $('shareCanvas');
     const ctx = c.getContext('2d');
+    const list = styleList();
+    const st = list.find((x) => x.id === styleId) || list[0];
     ctx.clearRect(0, 0, W, H);
-    if (shareStyle === 'card') {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#070707'); g.addColorStop(0.55, '#110b06'); g.addColorStop(1, '#8a4613');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const r = ctx.createRadialGradient(W * 0.2, -80, 40, W * 0.2, -80, 950);
-      r.addColorStop(0, 'rgba(222,150,52,0.55)'); r.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
-    }
-    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 6;
-    const cx = W / 2, wk = weekKeys();
-    const t = new Date();
-
-    if (shareTarget === 'daily') {
-      drawDaily(ctx);
-    } else if (shareTarget === 'all') {
-      wordmark(ctx, 430);
-      const prefix = key(t.getFullYear(), t.getMonth(), 1).slice(0, 7);
-      const active = Object.keys(checks).filter((k) => k.startsWith(prefix) && Object.keys(checks[k]).length).length;
-      txt(ctx, String(active), cx, 740, { size: 230, weight: 800, spacing: -8 });
-      txt(ctx, `DAYS ACTIVE IN ${MONTHS[t.getMonth()].toUpperCase()}`, cx, 815, { size: 34, weight: 700, spacing: 8, alpha: 0.75 });
-      const rows = profile.habits.slice(0, 6);
-      let y = 960;
-      for (const h of rows) {
-        const s = streakAtIn(checks, h.id, todayKey());
-        txt(ctx, h.name || 'Untitled', 180, y, { size: 54, weight: 700, align: 'left' });
-        txt(ctx, s ? `▲ ${s}` : '—', 900, y, { size: 54, weight: 800, align: 'right', color: s ? '#f3bd6a' : '#fff', alpha: s ? 1 : 0.4 });
-        bar(ctx, 180, y + 30, wk, h.id, 86, 12, 12, checks);
-        y += 160;
-      }
-      if (profile.habits.length > 6) { txt(ctx, `+${profile.habits.length - 6} more`, 180, y, { size: 36, align: 'left', alpha: 0.6 }); y += 60; }
-      txt(ctx, dateLine(), cx, y + 50, { size: 30, weight: 600, spacing: 6, alpha: 0.5 });
-    } else {
-      const h = habitIn(profile, shareTarget);
-      if (!h) return;
-      const s = streakAtIn(checks, h.id, todayKey());
-      wordmark(ctx, 540);
-      txt(ctx, (h.name || 'Untitled').toUpperCase(), cx, 700, { size: 46, weight: 700, spacing: 10, alpha: 0.8 });
-      txt(ctx, String(s), cx, 980, { size: 320, weight: 800, spacing: -12 });
-      txt(ctx, 'DAY STREAK', cx, 1050, { size: 40, weight: 700, spacing: 10, alpha: 0.8 });
-      bar(ctx, cx - (7 * 96 + 6 * 14) / 2, 1120, wk, h.id, 96, 14, 14, checks);
-      const cols = [
-        ['THIS WEEK', `${wk.filter((k) => isDoneIn(checks, h.id, k)).length}/7`],
-        ['THIS MONTH', String(monthCount(h.id, t.getFullYear(), t.getMonth(), checks))],
-        ['BEST', String(bestStreak(h.id, checks))],
-      ];
-      cols.forEach(([label, val], i) => {
-        const x = cx + (i - 1) * 300;
-        txt(ctx, label, x, 1250, { size: 28, weight: 700, spacing: 6, alpha: 0.6 });
-        txt(ctx, val, x, 1335, { size: 78, weight: 800 });
-      });
-      txt(ctx, dateLine(), cx, 1440, { size: 30, weight: 600, spacing: 6, alpha: 0.5 });
-    }
-
+    ctx.save();
+    noShadow(ctx);
+    try { st.draw(ctx, profile); } catch (err) { console.error(err); }
+    ctx.restore();
     shareFile = null; shareBlob = null;
     $('shareBtn').disabled = true;
     c.toBlob((b) => {
       shareBlob = b;
-      shareFile = new File([b], `summit-${todayKey()}.png`, { type: 'image/png' });
+      shareFile = new File([b], `summit-${todayKey()}-${st.id}.png`, { type: 'image/png' });
       $('shareBtn').disabled = false;
     }, 'image/png');
   }
-  const drawCard = () => drawCardFor(state);
+  const drawCard = () => drawCardFor(state, curStyle().id);
 
   function openShare(target) {
-    if (target === 'daily' && shareTarget !== 'daily') shareStyle = 'card';
     shareTarget = target;
     const h = habitById(target);
     $('shareTitle').textContent = target === 'daily' ? todaysPage().p.t : target === 'all' ? MONTHS[new Date().getMonth()] : (h && h.name) || 'Summit';
-    setStyle(shareStyle);
+    renderStyleNav();
+    drawCard();
     showSheet('share');
   }
-  function setStyle(s) {
-    shareStyle = s;
-    $('styleSticker').classList.toggle('on', s === 'sticker');
-    $('styleCard').classList.toggle('on', s === 'card');
-    $('shareHint').textContent = s === 'sticker'
-      ? (shareTarget === 'daily' ? 'Dark card on a clear background. Save it, then drop it on any photo in your Instagram story.' : 'Clear background. Save it, then in Instagram drop it on your photo as a sticker.')
-      : 'Full story card. Share it straight to Instagram or save it.';
+  function renderStyleNav() {
+    const list = styleList(), st = curStyle();
+    const i = list.indexOf(st);
+    $('styleName').textContent = st.name;
+    $('styleTag').textContent = st.clear ? 'Clear background' : 'Full card';
+    $('styleCount').textContent = `${i + 1} / ${list.length}`;
+    $('styleDots').innerHTML = list.map((x, j) => `<button class="${j === i ? 'on' : ''}" data-style="${j}" aria-label="${esc(x.name)}"></button>`).join('');
+    $('storyPreview').classList.toggle('clear', !!st.clear);
+    $('shareHint').textContent = st.clear
+      ? 'Clear background. Save it, then drop it on your photo in Instagram as a sticker.'
+      : 'Full story card. Share it straight to your Instagram story.';
+  }
+  function stepStyle(dir, to) {
+    const list = styleList();
+    const i = list.indexOf(curStyle());
+    const j = to !== undefined ? to : (i + dir + list.length) % list.length;
+    if (j === i) return;
+    state.shareStyles[kindOf(shareTarget)] = list[j].id;
+    save();
+    renderStyleNav();
+    const c = $('shareCanvas');
+    c.classList.remove('swap-l', 'swap-r'); void c.offsetWidth;
+    c.classList.add((to !== undefined ? j > i : dir > 0) ? 'swap-l' : 'swap-r');
     drawCard();
   }
-  $('styleSticker').onclick = () => setStyle('sticker');
-  $('styleCard').onclick = () => setStyle('card');
+  $('stylePrev').onclick = () => stepStyle(-1);
+  $('styleNext').onclick = () => stepStyle(1);
+  $('styleDots').addEventListener('click', (e) => { const b = e.target.closest('[data-style]'); if (b) stepStyle(0, +b.dataset.style); });
+  let swipeX = null, swipeY = null;
+  $('storyPreview').addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.sp-nav')) return;
+    swipeX = e.clientX; swipeY = e.clientY;
+  });
+  addEventListener('pointerup', (e) => {
+    if (swipeX === null) return;
+    const dx = e.clientX - swipeX, dy = e.clientY - swipeY;
+    swipeX = null;
+    if ($('share').hidden) return;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { stepStyle(dx < 0 ? 1 : -1); return; }
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      const r = $('storyPreview').getBoundingClientRect();
+      stepStyle(e.clientX < r.left + r.width / 3 ? -1 : 1);
+    }
+  });
+  addEventListener('keydown', (e) => {
+    if ($('share').hidden) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); stepStyle(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepStyle(-1); }
+  });
   $('shareHabit').onclick = () => { commitName(); const id = editing; editing = null; hideSheets(); render(); openShare(id); };
   $('closeShare').onclick = () => hideSheets();
   $('shareBtn').onclick = () => {

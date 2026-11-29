@@ -183,11 +183,13 @@
 <section class="sheet" id="share" hidden aria-modal="true" role="dialog">
   <div class="sheet-handle"></div>
   <div class="sheet-title"><span class="eyebrow">Share to your story</span><h2 id="shareTitle">Summit</h2></div>
-  <div class="toggle" role="tablist">
-    <button id="styleSticker" class="on" role="tab">Sticker</button>
-    <button id="styleCard" role="tab">Card</button>
+  <div class="story-preview" id="storyPreview">
+    <button class="sp-nav prev" id="stylePrev" aria-label="Previous style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <canvas id="shareCanvas" width="1080" height="1920" aria-label="Story preview"></canvas>
+    <button class="sp-nav next" id="styleNext" aria-label="Next style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
-  <div class="story-preview"><canvas id="shareCanvas" width="1080" height="1920" aria-label="Story preview"></canvas></div>
+  <div class="style-meta"><b id="styleName">Classic</b><span id="styleTag">Full card</span><span class="style-count" id="styleCount">1 / 1</span></div>
+  <div class="style-dots" id="styleDots"></div>
   <p class="muted small" id="shareHint">Clear background. Save it, then in Instagram drop it on your photo as a sticker.</p>
   <div class="sheet-actions">
     <button class="ghost" id="closeShare">Back</button>
