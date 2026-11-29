@@ -682,17 +682,55 @@
     { t: 'Time and place', lead: 'Vague intentions fail. Specific ones get done.', body: ['"I will train more" is a wish. "I will lift at 6:30 at the gym on 5th" is a plan. People who state when and where are far more likely to follow through.', 'The formula: I will [behavior] at [time] in [location].'], try: 'For each line on your grid, write the time and place for tomorrow. Put it in the Top 3.' },
     { t: 'The loop', lead: 'Every habit runs the same loop: cue, craving, response, reward.', body: ['Something prompts you. You want the change it promises. You act. You get something from it. Break any link and the habit stalls; strengthen all four and it locks in.', 'When a habit will not stick, find which link is weak.'], try: 'Take your weakest line and name its cue, its craving, its response and its reward. Fix the one that is missing.' },
   ];
+  // Words from the greats: shown on every other daily page, a new one each time.
+  const GREATS = [
+    { q: 'Everything negative, pressure, challenges, is all an opportunity for me to rise.', by: 'Kobe Bryant' },
+    { q: 'I fear not the man who has practiced 10,000 kicks once, but I fear the man who has practiced one kick 10,000 times.', by: 'Bruce Lee' },
+    { q: 'I can accept failure, everyone fails at something. But I can\'t accept not trying.', by: 'Michael Jordan' },
+    { q: 'Do not worry about tomorrow, for tomorrow will worry about itself. Each day has enough trouble of its own.', by: 'Jesus', src: 'Matthew 6:34' },
+    { q: 'Courage is a love affair with the unknown.', by: 'Osho' },
+    { q: 'You are not the voice of the mind. You are the one who hears it.', by: 'Michael Singer', src: 'The Untethered Soul' },
+    { q: 'I hated every minute of training, but I said, don\'t quit. Suffer now and live the rest of your life as a champion.', by: 'Muhammad Ali' },
+    { q: 'Rest at the end, not in the middle.', by: 'Kobe Bryant' },
+    { q: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', by: 'Will Durant', src: 'on Aristotle' },
+    { q: 'Empty your mind. Be formless, shapeless, like water. Be water, my friend.', by: 'Bruce Lee' },
+    { q: 'I\'ve missed more than 9,000 shots in my career. I\'ve lost almost 300 games. I\'ve failed over and over and over again in my life. And that is why I succeed.', by: 'Michael Jordan' },
+    { q: 'Ask, and it will be given to you; seek, and you will find; knock, and it will be opened to you.', by: 'Jesus', src: 'Matthew 7:7' },
+    { q: 'Life begins where fear ends.', by: 'Osho' },
+    { q: 'The impediment to action advances action. What stands in the way becomes the way.', by: 'Marcus Aurelius', src: 'Meditations' },
+    { q: 'If you\'re afraid to fail, then you\'re probably going to fail.', by: 'Kobe Bryant' },
+    { q: 'The only permanent solution to your problems is to go inside and let go of the part of you that seems to have so many problems.', by: 'Michael Singer', src: 'The Untethered Soul' },
+    { q: 'There are no limits. There are only plateaus, and you must not stay there, you must go beyond them.', by: 'Bruce Lee' },
+    { q: 'No human is limited.', by: 'Eliud Kipchoge' },
+    { q: 'Obstacles don\'t have to stop you. If you run into a wall, don\'t turn around and give up. Figure out how to climb it, go through it, or work around it.', by: 'Michael Jordan' },
+    { q: 'Everything is possible for one who believes.', by: 'Jesus', src: 'Mark 9:23' },
+    { q: 'Be. Don\'t try to become.', by: 'Osho' },
+    { q: 'The journey of a thousand miles begins with a single step.', by: 'Lao Tzu', src: 'Tao Te Ching' },
+    { q: 'A champion is defined not by their wins but by how they can recover when they fall.', by: 'Serena Williams' },
+    { q: 'Absorb what is useful, discard what is useless, and add what is specifically your own.', by: 'Bruce Lee' },
+    { q: 'To give anything less than your best is to sacrifice the gift.', by: 'Steve Prefontaine' },
+    { q: 'The most important thing is to try and inspire people so that they can be great in whatever they want to do.', by: 'Kobe Bryant' },
+    { q: 'Talent wins games, but teamwork and intelligence win championships.', by: 'Michael Jordan' },
+    { q: 'Let your light shine before others.', by: 'Jesus', src: 'Matthew 5:16' },
+    { q: 'Success is no accident. It is hard work, perseverance, learning, studying, sacrifice and most of all, love of what you are doing.', by: 'Pelé' },
+    { q: 'You miss 100% of the shots you don\'t take.', by: 'Wayne Gretzky' },
+    { q: 'Everybody has a plan until they get punched in the mouth.', by: 'Mike Tyson' },
+    { q: 'I can do all things through Christ who strengthens me.', by: 'Philippians 4:13' },
+  ];
   function todaysPage() {
     const dayNum = Math.round(dateFromKey(todayKey()).getTime() / 864e5);
     const i = dayNum % PAGES.length;
-    return { i, p: PAGES[i] };
+    const g = dayNum % 2 === 0 ? GREATS[Math.floor(dayNum / 2) % GREATS.length] : null;
+    return { i, p: PAGES[i], g };
   }
+  const greatBy = (g) => g.by + (g.src ? ` · ${g.src}` : '');
   function renderDaily() {
-    const { i, p } = todaysPage();
+    const { i, p, g } = todaysPage();
     const t = new Date();
     $('dailyEyebrow').textContent = `${WD_L[t.getDay()]}, ${MONTHS_S[t.getMonth()]} ${t.getDate()}`;
     $('dailyTitle').textContent = p.t;
     $('dailyBody').innerHTML = `<div class="page-no">Page ${i + 1} of ${PAGES.length}</div>
+      ${g ? `<figure class="great"><blockquote>${esc(g.q)}</blockquote><figcaption>${esc(greatBy(g))}</figcaption></figure>` : ''}
       <p class="lead">${esc(p.lead)}</p>${p.body.map((b) => `<p>${esc(b)}</p>`).join('')}
       <div class="try"><span>Try today</span><p>${esc(p.try)}</p></div>
       <button class="ghost daily-share" id="dailyShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Share to story</button>`;
@@ -1944,15 +1982,18 @@
 
   // --- daily styles ---
   function dailyQuote(ctx, clear = false) {
-    const { p } = todaysPage();
+    const { p, g } = todaysPage();
     if (clear) softShadow(ctx); else bgBlack(ctx, 0.2);
     const cx = W / 2, maxW = 840;
-    const lines = wrapText(ctx, p.lead, maxW, 86, 400, SERIF, true);
-    const lh = 108, blockH = lines.length * lh;
+    const quote = g ? g.q : p.lead;
+    let size = 86, lines;
+    for (; size > 52; size -= 4) { lines = wrapText(ctx, quote, maxW, size, 400, SERIF, true); if (lines.length * size * 1.26 <= 860) break; }
+    const lh = Math.round(size * 1.26), blockH = lines.length * lh;
     let y = Math.round(H / 2 - blockH / 2) + 40;
     txt(ctx, '“', cx, y - 70, { size: 220, weight: 700, font: SERIF, color: '#e39a3a' });
-    for (const l of lines) { txt(ctx, l, cx, y, { size: 86, weight: 400, font: SERIF, italic: true }); y += lh; }
-    txt(ctx, p.t.toUpperCase(), cx, y + 60, { size: 30, weight: 800, spacing: 10, color: AMBER });
+    for (const l of lines) { txt(ctx, l, cx, y, { size, weight: 400, font: SERIF, italic: true }); y += lh; }
+    txt(ctx, (g ? g.by : p.t).toUpperCase(), cx, y + 60, { size: 30, weight: 800, spacing: 10, color: AMBER });
+    if (g && g.src) txt(ctx, g.src, cx, y + 112, { size: 28, weight: 500, alpha: 0.6 });
     wordmark(ctx, 1600);
   }
   function dailyPaper(ctx) {

@@ -542,6 +542,9 @@ body[data-screen="home"] { padding-bottom: calc(160px + env(safe-area-inset-bott
 }
 .daily .try span { display: block; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber-2); font-weight: 700; margin-bottom: 6px; }
 .daily .try p { margin: 0; font-size: 16px; }
+.daily .great { margin: 0 0 22px; padding: 2px 0 2px 16px; border-left: 3px solid var(--amber); }
+.daily .great blockquote { margin: 0; font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-style: italic; font-size: 21px; line-height: 1.42; color: var(--ink); }
+.daily .great figcaption { margin-top: 10px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--amber-2); }
 
 /* ===== Feed ===== */
 .feed { position: relative; padding: 0 0 20px; }
