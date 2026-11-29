@@ -29,7 +29,7 @@
     } catch (_) {}
     return fill({ habits: [{ id: uid(), name: 'Gym' }, { id: uid(), name: 'Sober' }], checks: {} });
   }
-  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (!['30', 'year', 'all'].includes(s.totalsRange)) s.totalsRange = '30'; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
+  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
     for (const h of s.habits) {
       if (h.kind === undefined && /^(weight|body ?weight)$/i.test(h.name || '') && !Object.keys(s.checks || {}).some((k) => s.checks[k] && s.checks[k][h.id])) { h.kind = 'num'; h.unit = 'lb'; }
     }
@@ -396,9 +396,7 @@
   function rangeTest() {
     const tk = todayKey();
     if (state.totalsRange === 'year') { const y = tk.slice(0, 4); return (k) => k.startsWith(y) && k <= tk; }
-    if (state.totalsRange === 'all') return (k) => k <= tk;
-    const from = shift(tk, -29);
-    return (k) => k >= from && k <= tk;
+    return (k) => k <= tk;
   }
   function renderTotals() {
     for (const b of $('totRange').querySelectorAll('[data-range]')) {
@@ -412,7 +410,7 @@
     const rows = state.habits.map((h, i) => ({ h, i, n: keys.filter((k) => state.checks[k][h.id] !== undefined && state.checks[k][h.id] !== false).length }));
     rows.sort((a, b) => b.n - a.n || a.i - b.i);
     const max = Math.max(1, ...rows.map((r) => r.n));
-    const word = { '30': 'in the last 30 days', year: 'this year', all: 'all time' }[state.totalsRange];
+    const word = state.totalsRange === 'year' ? 'this year' : 'all time';
     $('totals').innerHTML = rows.map(({ h, n }) => {
       const unit = isNum(h) ? 'logged' : n === 1 ? 'day' : 'days';
       const tip = `${h.name || 'Untitled'}: ${n} ${isNum(h) ? 'days logged' : unit} ${word}` + (isNum(h) ? '' : ` · best streak ${bestStreak(h.id)}`);
