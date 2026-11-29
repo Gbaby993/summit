@@ -717,10 +717,33 @@
     { q: 'Everybody has a plan until they get punched in the mouth.', by: 'Mike Tyson' },
     { q: 'I can do all things through Christ who strengthens me.', by: 'Philippians 4:13' },
   ];
+  // Notes-app style reflections, no name attached. They take turns with the greats.
+  const VIBES = [
+    { head: 'Signs you\'re on the right track:', list: ['Work energizes you', 'Learning doesn\'t take effort', 'Discipline doesn\'t need to be forced', 'You think in decades, not days', 'You\'re excited to wake up'], end: 'You relate to very few people, but the relationships you do form are irreplaceable.' },
+    { head: 'Things that quietly change your life:', list: ['Sleeping before midnight', 'Walking every day', 'Saying no without explaining', 'Reading instead of scrolling', 'Keeping the promises you make to yourself'], end: 'None of them look like much on day one.' },
+    { head: 'Nobody is coming to wake you up, pack your bag and drive you to the gym.', end: 'That isn\'t bad news. It means the whole thing is yours.' },
+    { head: 'Signs you\'re outgrowing your old life:', list: ['Old conversations feel loud', 'You\'d rather go home early', 'Your phone matters less', 'You protect your mornings'], end: 'It feels lonely at first. That\'s the space new things grow into.' },
+    { head: 'Be the person who shows up on the days it doesn\'t count.', end: 'Those are the days that count.' },
+    { head: 'Quiet goals:', list: ['Clear skin', 'Strong body', 'Calm mind', 'Money saved', 'A few people who\'d show up at 3 a.m.'], end: 'Tell no one. Let the results talk.' },
+    { head: 'You don\'t need more motivation.', end: 'You need fewer options.' },
+    { head: 'Rules for a good year:', list: ['Move every day', 'Eat like you respect yourself', 'Read more than you post', 'Stay close to people who make you better', 'Go to bed proud'] },
+    { head: 'Some days you\'ll train with energy. Most days you\'ll train with nothing but the decision.', end: 'Those are the reps that build you.' },
+    { head: 'Things you owe no one:', list: ['An explanation for leaving early', 'A reply within the hour', 'Access to your time', 'The old version of you'] },
+    { head: 'Stop waiting to feel ready.', end: 'Ready is a feeling you get after you\'ve already started.' },
+    { head: 'Look at today\'s grid.', end: 'It isn\'t a record of the day. It\'s a preview of who you\'re becoming.' },
+    { head: 'Signs you\'re healing:', list: ['You stop checking', 'You\'re fine eating alone', 'Silence feels peaceful, not empty', 'You can talk about it without the weight'], end: 'Slow is still forward.' },
+    { head: 'Be so consistent it becomes boring to everyone but you.' },
+    { head: 'The person you want to become is built in the hours nobody sees.' },
+    { head: 'What a good day looks like:', list: ['Up before the noise', 'Trained', 'Ate clean', 'Learned one thing', 'Called someone you love'], end: 'Repeat until it\'s just who you are.' },
+  ];
   function todaysPage() {
     const dayNum = Math.round(dateFromKey(todayKey()).getTime() / 864e5);
     const i = dayNum % PAGES.length;
-    const g = dayNum % 2 === 0 ? GREATS[Math.floor(dayNum / 2) % GREATS.length] : null;
+    let g = null;
+    if (dayNum % 2 === 0) {
+      const n = Math.floor(dayNum / 2);
+      g = n % 2 === 0 ? GREATS[Math.floor(n / 2) % GREATS.length] : VIBES[Math.floor(n / 2) % VIBES.length];
+    }
     return { i, p: PAGES[i], g };
   }
   const greatBy = (g) => g.by + (g.src ? ` · ${g.src}` : '');
@@ -730,7 +753,9 @@
     $('dailyEyebrow').textContent = `${WD_L[t.getDay()]}, ${MONTHS_S[t.getMonth()]} ${t.getDate()}`;
     $('dailyTitle').textContent = p.t;
     $('dailyBody').innerHTML = `<div class="page-no">Page ${i + 1} of ${PAGES.length}</div>
-      ${g ? `<figure class="great"><blockquote>${esc(g.q)}</blockquote><figcaption>${esc(greatBy(g))}</figcaption></figure>` : ''}
+      ${!g ? '' : g.head
+        ? `<figure class="great vibe"><blockquote><p>${esc(g.head)}</p>${g.list ? `<ul>${g.list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}${g.end ? `<p>${esc(g.end)}</p>` : ''}</blockquote></figure>`
+        : `<figure class="great"><blockquote>${esc(g.q)}</blockquote><figcaption>${esc(greatBy(g))}</figcaption></figure>`}
       <p class="lead">${esc(p.lead)}</p>${p.body.map((b) => `<p>${esc(b)}</p>`).join('')}
       <div class="try"><span>Try today</span><p>${esc(p.try)}</p></div>
       <button class="ghost daily-share" id="dailyShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Share to story</button>`;
@@ -1984,6 +2009,7 @@
   function dailyQuote(ctx, clear = false) {
     const { p, g } = todaysPage();
     if (clear) softShadow(ctx); else bgBlack(ctx, 0.2);
+    if (g && g.head) { vibeNote(ctx, g); return; }
     const cx = W / 2, maxW = 840;
     const quote = g ? g.q : p.lead;
     let size = 86, lines;
@@ -1994,6 +2020,25 @@
     for (const l of lines) { txt(ctx, l, cx, y, { size, weight: 400, font: SERIF, italic: true }); y += lh; }
     txt(ctx, (g ? g.by : p.t).toUpperCase(), cx, y + 60, { size: 30, weight: 800, spacing: 10, color: AMBER });
     if (g && g.src) txt(ctx, g.src, cx, y + 112, { size: 28, weight: 500, alpha: 0.6 });
+    wordmark(ctx, 1600);
+  }
+  // A notes-app page: plain serif, left aligned, the list one line per item.
+  function vibeNote(ctx, g) {
+    const x = 120, maxW = W - x * 2;
+    const blocks = [[g.head], g.list || [], g.end ? [g.end] : []].filter((b) => b.length);
+    let size = 66, layout;
+    for (; size >= 40; size -= 2) {
+      const lh = Math.round(size * 1.32), gap = Math.round(size * 0.62);
+      layout = blocks.map((b) => b.map((t) => wrapText(ctx, t, maxW, size, 400, SERIF)));
+      const h = layout.reduce((a, b) => a + b.reduce((c, l) => c + l.length * lh, 0), 0) + gap * (layout.length - 1);
+      layout.h = h; layout.lh = lh; layout.gap = gap;
+      if (h <= 1060) break;
+    }
+    let y = Math.round(H / 2 - layout.h / 2) - 20 + size;
+    for (const b of layout) {
+      for (const item of b) for (const l of item) { txt(ctx, l, x, y, { size, weight: 400, align: 'left', font: SERIF }); y += layout.lh; }
+      y += layout.gap;
+    }
     wordmark(ctx, 1600);
   }
   function dailyPaper(ctx) {
