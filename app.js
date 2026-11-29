@@ -189,6 +189,13 @@
   }
   const isNum = (h) => !!h && h.kind === 'num';
   const valueOf = (hid, k) => { const v = state.checks[k] && state.checks[k][hid]; return typeof v === 'number' ? v : null; };
+  // Fits a number inside the 26px box: 163, 1.5, 12k. The full value shows in the sheet and tooltip.
+  function fmtCell(v) {
+    const a = Math.abs(v);
+    if (a >= 1000) return (Math.round(v / 100) / 10).toString().replace(/\.0$/, '') + 'k';
+    if (a >= 100) return String(Math.round(v));
+    return Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10);
+  }
   const fmtVal = (v) => (v === null || v === undefined ? '' : Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10));
   function setValue(hid, k, v) {
     if (typeof v === 'number' && isFinite(v)) { (state.checks[k] ||= {})[hid] = v; }
@@ -448,8 +455,10 @@
         if (isNum(h)) {
           const raw = state.checks[k] && state.checks[k][h.id];
           const marked = raw !== undefined && raw !== false;
-          const label = typeof raw === 'number' ? fmtVal(raw) : marked ? CHECK : '';
-          body += `<td class="${k === tk ? 'today' : ''}"><button class="cell num${future ? ' future' : ''}${marked && typeof raw !== 'number' ? ' tick' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${marked}" aria-label="${esc(h.name)} ${d}"><span class="val">${label}</span></button></td>`;
+          const isN = typeof raw === 'number';
+          const inner = isN ? `<b class="n">${fmtCell(raw)}</b>` : CHECK;
+          const tip = isN ? `${esc(h.name)} ${d}: ${fmtVal(raw)}${h.unit ? ' ' + esc(h.unit) : ''}` : `${esc(h.name)} ${d}`;
+          body += `<td class="${k === tk ? 'today' : ''}"><button class="cell num${future ? ' future' : ''}${isN ? ' has-n' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${marked}" aria-label="${tip}" title="${tip}"><span class="dot">${inner}</span></button></td>`;
           continue;
         }
         body += `<td class="${k === tk ? 'today' : ''}"><button class="cell${future ? ' future' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${on}" aria-label="${esc(h.name)} ${d}"><span class="dot">${CHECK}</span></button></td>`;
