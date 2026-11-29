@@ -853,3 +853,6 @@ td.today .cell.num[aria-pressed="false"] .val { border-color: rgba(243,189,106,0
 .backup-row small { display: block; font-size: 12px; color: var(--ink-3); margin-top: 3px; line-height: 1.4; }
 .backup-row.on small { color: var(--amber-2); }
 .backup-row .ghost { flex: none; padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+
+/* plain mark on a number line: filled box with a tick */
+.cell.num .val svg { width: 13px; height: 13px; color: var(--amber-ink); }

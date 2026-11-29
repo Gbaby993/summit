@@ -446,8 +446,10 @@
         const on = isDone(h.id, k);
         const future = k > tk;
         if (isNum(h)) {
-          const v = valueOf(h.id, k);
-          body += `<td class="${k === tk ? 'today' : ''}"><button class="cell num${future ? ' future' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${v !== null}" aria-label="${esc(h.name)} ${d}"><span class="val">${v !== null ? fmtVal(v) : ''}</span></button></td>`;
+          const raw = state.checks[k] && state.checks[k][h.id];
+          const marked = raw !== undefined && raw !== false;
+          const label = typeof raw === 'number' ? fmtVal(raw) : marked ? CHECK : '';
+          body += `<td class="${k === tk ? 'today' : ''}"><button class="cell num${future ? ' future' : ''}${marked && typeof raw !== 'number' ? ' tick' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${marked}" aria-label="${esc(h.name)} ${d}"><span class="val">${label}</span></button></td>`;
           continue;
         }
         body += `<td class="${k === tk ? 'today' : ''}"><button class="cell${future ? ' future' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${on}" aria-label="${esc(h.name)} ${d}"><span class="dot">${CHECK}</span></button></td>`;
@@ -844,16 +846,9 @@
     if (!name) { if (!h.name) state.habits = state.habits.filter((x) => x.id !== editing); }
     else h.name = name;
     const wantNum = $('habitNum').checked;
-    if (wantNum !== isNum(h)) {
-      // switching type: checks become nothing on a number line, numbers become plain checks
-      for (const k of Object.keys(state.checks)) {
-        const v = state.checks[k][h.id];
-        if (v === undefined) continue;
-        if (wantNum) { delete state.checks[k][h.id]; if (!Object.keys(state.checks[k]).length) delete state.checks[k]; }
-        else state.checks[k][h.id] = true;
-      }
-      if (wantNum) h.kind = 'num'; else delete h.kind;
-    }
+    // Switching type only changes how the line is shown. Every mark and every number stays as it is:
+    // a filled box on a number line still counts as done, and a number on a check line shows as a filled box.
+    if (wantNum !== isNum(h)) { if (wantNum) h.kind = 'num'; else delete h.kind; }
     if (wantNum) h.unit = $('habitUnit').value.trim().slice(0, 8); else delete h.unit;
     save();
   }
@@ -870,16 +865,19 @@
     $('valTitle').textContent = h.name || 'Untitled';
     $('valUnit').textContent = h.unit || '';
     const v = valueOf(hid, k);
+    const raw = state.checks[k] && state.checks[k][hid];
     const last = latestValue(hid, shift(k, -1));
     $('valInput').value = v !== null ? fmtVal(v) : '';
     $('valInput').placeholder = last ? fmtVal(last.v) : '0';
-    $('valClear').hidden = v === null;
+    $('valClear').hidden = raw === undefined || raw === false;
     showSheet('val');
     setTimeout(() => { $('valInput').focus(); $('valInput').select(); }, 30);
   }
   function saveVal(clear) {
     if (!valTarget) return;
     const raw = $('valInput').value.trim().replace(',', '.');
+    const had = state.checks[valTarget.k] && state.checks[valTarget.k][valTarget.hid];
+    if (!clear && raw === '' && had === true) { valTarget = null; hideSheets(); return; } // keep the plain mark
     const n = clear || raw === '' ? null : Number(raw);
     if (n !== null && !isFinite(n)) { $('valInput').focus(); return; }
     setValue(valTarget.hid, valTarget.k, n);
@@ -936,25 +934,29 @@
       const on = isDone(h.id, tk);
       if (isNum(h)) {
         const v = valueOf(h.id, tk);
+        const rawT = state.checks[tk] && state.checks[tk][h.id];
         const last = latestValue(h.id, shift(tk, -1));
-        return `<div class="check-row num" aria-pressed="${v !== null}"><span>${esc(h.name) || 'Untitled'}<small>${last ? `Last ${fmtVal(last.v)}${h.unit ? ' ' + esc(h.unit) : ''}` : 'First entry'}</small></span><span class="num-in"><input type="number" inputmode="decimal" step="any" min="0" data-cv="${h.id}" value="${v !== null ? fmtVal(v) : ''}" placeholder="${last ? fmtVal(last.v) : '0'}" enterkeyhint="done"><span class="unit">${esc(h.unit || '')}</span></span></div>`;
+        return `<div class="check-row num" aria-pressed="${rawT !== undefined && rawT !== false}"><span>${esc(h.name) || 'Untitled'}<small>${last ? `Last ${fmtVal(last.v)}${h.unit ? ' ' + esc(h.unit) : ''}` : 'First entry'}</small></span><span class="num-in"><input type="number" inputmode="decimal" step="any" min="0" data-cv="${h.id}" value="${v !== null ? fmtVal(v) : ''}" placeholder="${last ? fmtVal(last.v) : '0'}" enterkeyhint="done"><span class="unit">${esc(h.unit || '')}</span></span></div>`;
       }
       return `<button class="check-row" data-ci="${h.id}" aria-pressed="${on}"><span>${esc(h.name) || 'Untitled'}<small>${s ? `${s} day streak` : 'Start a streak'}</small></span><span class="tick">${CHECK}</span></button>`;
     }).join('');
   }
+  function commitNumInput(inp) {
+    const raw = inp.value.trim().replace(',', '.');
+    const had = state.checks[todayKey()] && state.checks[todayKey()][inp.dataset.cv];
+    if (raw === '' && had === true) return had;
+    const n = raw === '' ? null : Number(raw);
+    if (n === null || isFinite(n)) setValue(inp.dataset.cv, todayKey(), n);
+    return n;
+  }
   function commitCheckinValues() {
-    for (const inp of $('checklist').querySelectorAll('[data-cv]')) {
-      const raw = inp.value.trim().replace(',', '.');
-      const n = raw === '' ? null : Number(raw);
-      if (n === null || isFinite(n)) setValue(inp.dataset.cv, todayKey(), n);
-    }
+    for (const inp of $('checklist').querySelectorAll('[data-cv]')) commitNumInput(inp);
   }
   $('checklist').addEventListener('change', (e) => {
     const inp = e.target.closest('[data-cv]');
     if (!inp) return;
-    const raw = inp.value.trim().replace(',', '.');
-    const n = raw === '' ? null : Number(raw);
-    if (n === null || isFinite(n)) { setValue(inp.dataset.cv, todayKey(), n); inp.closest('.check-row').setAttribute('aria-pressed', n !== null); }
+    const n = commitNumInput(inp);
+    inp.closest('.check-row').setAttribute('aria-pressed', n !== null && n !== undefined);
   });
   $('checklist').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('[data-cv]')) { e.preventDefault(); e.target.blur(); } });
   $('checklist').addEventListener('click', (e) => {
@@ -1109,6 +1111,20 @@
     setTimeout(() => { $('copyMove').textContent = 'Copy link'; }, 1800);
   };
   async function takeImportLink() {
+    const mm = /^#merge=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+    if (mm) {
+      history.replaceState(null, '', location.pathname + location.search);
+      try {
+        const inc = JSON.parse(await decodeImport(mm[1]));
+        if (!Array.isArray(inc.habits) || typeof inc.checks !== 'object') return false;
+        const res = mergeStates(state, fill(inc));
+        if (!res.added) { alert('Those marks are already in your log.'); return false; }
+        const names = inc.habits.map((h) => h.name).filter(Boolean).join(', ');
+        if (!confirm(`Add ${res.added} marks to ${names}? Nothing in your log gets removed.`)) return false;
+        state = fill(res.state); save(); render(); scrollToToday(false);
+        return true;
+      } catch (_) { alert('That link could not be read on this device.'); return false; }
+    }
     const m = /^#import=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
     if (!m) return false;
     const dropHash = () => history.replaceState(null, '', location.pathname + location.search);
