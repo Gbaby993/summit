@@ -682,71 +682,90 @@
     { t: 'Time and place', lead: 'Vague intentions fail. Specific ones get done.', body: ['"I will train more" is a wish. "I will lift at 6:30 at the gym on 5th" is a plan. People who state when and where are far more likely to follow through.', 'The formula: I will [behavior] at [time] in [location].'], try: 'For each line on your grid, write the time and place for tomorrow. Put it in the Top 3.' },
     { t: 'The loop', lead: 'Every habit runs the same loop: cue, craving, response, reward.', body: ['Something prompts you. You want the change it promises. You act. You get something from it. Break any link and the habit stalls; strengthen all four and it locks in.', 'When a habit will not stick, find which link is weak.'], try: 'Take your weakest line and name its cue, its craving, its response and its reward. Fix the one that is missing.' },
   ];
-  // Words from the greats: shown on every other daily page, a new one each time.
-  const GREATS = [
-    { q: 'Everything negative, pressure, challenges, is all an opportunity for me to rise.', by: 'Kobe Bryant' },
-    { q: 'I fear not the man who has practiced 10,000 kicks once, but I fear the man who has practiced one kick 10,000 times.', by: 'Bruce Lee' },
-    { q: 'I can accept failure, everyone fails at something. But I can\'t accept not trying.', by: 'Michael Jordan' },
-    { q: 'Do not worry about tomorrow, for tomorrow will worry about itself. Each day has enough trouble of its own.', by: 'Jesus', src: 'Matthew 6:34' },
-    { q: 'Courage is a love affair with the unknown.', by: 'Osho' },
-    { q: 'You are not the voice of the mind. You are the one who hears it.', by: 'Michael Singer', src: 'The Untethered Soul' },
-    { q: 'I hated every minute of training, but I said, don\'t quit. Suffer now and live the rest of your life as a champion.', by: 'Muhammad Ali' },
-    { q: 'Rest at the end, not in the middle.', by: 'Kobe Bryant' },
-    { q: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', by: 'Will Durant', src: 'on Aristotle' },
-    { q: 'Empty your mind. Be formless, shapeless, like water. Be water, my friend.', by: 'Bruce Lee' },
-    { q: 'I\'ve missed more than 9,000 shots in my career. I\'ve lost almost 300 games. I\'ve failed over and over and over again in my life. And that is why I succeed.', by: 'Michael Jordan' },
-    { q: 'Ask, and it will be given to you; seek, and you will find; knock, and it will be opened to you.', by: 'Jesus', src: 'Matthew 7:7' },
-    { q: 'Life begins where fear ends.', by: 'Osho' },
-    { q: 'The impediment to action advances action. What stands in the way becomes the way.', by: 'Marcus Aurelius', src: 'Meditations' },
-    { q: 'If you\'re afraid to fail, then you\'re probably going to fail.', by: 'Kobe Bryant' },
-    { q: 'The only permanent solution to your problems is to go inside and let go of the part of you that seems to have so many problems.', by: 'Michael Singer', src: 'The Untethered Soul' },
-    { q: 'There are no limits. There are only plateaus, and you must not stay there, you must go beyond them.', by: 'Bruce Lee' },
-    { q: 'No human is limited.', by: 'Eliud Kipchoge' },
-    { q: 'Obstacles don\'t have to stop you. If you run into a wall, don\'t turn around and give up. Figure out how to climb it, go through it, or work around it.', by: 'Michael Jordan' },
-    { q: 'Everything is possible for one who believes.', by: 'Jesus', src: 'Mark 9:23' },
-    { q: 'Be. Don\'t try to become.', by: 'Osho' },
-    { q: 'The journey of a thousand miles begins with a single step.', by: 'Lao Tzu', src: 'Tao Te Ching' },
-    { q: 'A champion is defined not by their wins but by how they can recover when they fall.', by: 'Serena Williams' },
-    { q: 'Absorb what is useful, discard what is useless, and add what is specifically your own.', by: 'Bruce Lee' },
-    { q: 'To give anything less than your best is to sacrifice the gift.', by: 'Steve Prefontaine' },
-    { q: 'The most important thing is to try and inspire people so that they can be great in whatever they want to do.', by: 'Kobe Bryant' },
-    { q: 'Talent wins games, but teamwork and intelligence win championships.', by: 'Michael Jordan' },
-    { q: 'Let your light shine before others.', by: 'Jesus', src: 'Matthew 5:16' },
-    { q: 'Success is no accident. It is hard work, perseverance, learning, studying, sacrifice and most of all, love of what you are doing.', by: 'Pelé' },
-    { q: 'You miss 100% of the shots you don\'t take.', by: 'Wayne Gretzky' },
-    { q: 'Everybody has a plan until they get punched in the mouth.', by: 'Mike Tyson' },
-    { q: 'I can do all things through Christ who strengthens me.', by: 'Philippians 4:13' },
-  ];
-  // Notes-app style reflections, no name attached. They take turns with the greats.
-  const VIBES = [
-    { head: 'Signs you\'re on the right track:', list: ['Work energizes you', 'Learning doesn\'t take effort', 'Discipline doesn\'t need to be forced', 'You think in decades, not days', 'You\'re excited to wake up'], end: 'You relate to very few people, but the relationships you do form are irreplaceable.' },
-    { head: 'Things that quietly change your life:', list: ['Sleeping before midnight', 'Walking every day', 'Saying no without explaining', 'Reading instead of scrolling', 'Keeping the promises you make to yourself'], end: 'None of them look like much on day one.' },
-    { head: 'Nobody is coming to wake you up, pack your bag and drive you to the gym.', end: 'That isn\'t bad news. It means the whole thing is yours.' },
-    { head: 'Signs you\'re outgrowing your old life:', list: ['Old conversations feel loud', 'You\'d rather go home early', 'Your phone matters less', 'You protect your mornings'], end: 'It feels lonely at first. That\'s the space new things grow into.' },
-    { head: 'Be the person who shows up on the days it doesn\'t count.', end: 'Those are the days that count.' },
-    { head: 'Quiet goals:', list: ['Clear skin', 'Strong body', 'Calm mind', 'Money saved', 'A few people who\'d show up at 3 a.m.'], end: 'Tell no one. Let the results talk.' },
-    { head: 'You don\'t need more motivation.', end: 'You need fewer options.' },
-    { head: 'Rules for a good year:', list: ['Move every day', 'Eat like you respect yourself', 'Read more than you post', 'Stay close to people who make you better', 'Go to bed proud'] },
-    { head: 'Some days you\'ll train with energy. Most days you\'ll train with nothing but the decision.', end: 'Those are the reps that build you.' },
-    { head: 'Things you owe no one:', list: ['An explanation for leaving early', 'A reply within the hour', 'Access to your time', 'The old version of you'] },
-    { head: 'Stop waiting to feel ready.', end: 'Ready is a feeling you get after you\'ve already started.' },
-    { head: 'Look at today\'s grid.', end: 'It isn\'t a record of the day. It\'s a preview of who you\'re becoming.' },
-    { head: 'Signs you\'re healing:', list: ['You stop checking', 'You\'re fine eating alone', 'Silence feels peaceful, not empty', 'You can talk about it without the weight'], end: 'Slow is still forward.' },
-    { head: 'Be so consistent it becomes boring to everyone but you.' },
-    { head: 'The person you want to become is built in the hours nobody sees.' },
-    { head: 'What a good day looks like:', list: ['Up before the noise', 'Trained', 'Ate clean', 'Learned one thing', 'Called someone you love'], end: 'Repeat until it\'s just who you are.' },
+  // One line for each page, picked to fit that page's idea. A string is a quote; an object is a notes-style list.
+  // Each page has two or three, and the next one comes up each time the page comes back around.
+  const PAGE_QUOTES = [
+    // One percent
+    [{ head: 'Things that quietly change your life:', list: ['Sleeping before midnight', 'Walking every day', 'Saying no without explaining', 'Reading instead of scrolling', 'Keeping the promises you make to yourself'], end: 'None of them look like much on day one.' },
+      'The journey of a thousand miles begins with a single step.'],
+    // Votes
+    ['We are what we repeatedly do. Excellence, then, is not an act, but a habit.',
+      'The person you want to become is built in the hours nobody sees.',
+      'Be. Don\'t try to become.'],
+    // Systems
+    [{ head: 'Rules for a good year:', list: ['Move every day', 'Eat like you respect yourself', 'Read more than you post', 'Stay close to people who make you better', 'Go to bed proud'] },
+      { head: 'Nobody is coming to wake you up, pack your bag and drive you to the gym.', end: 'That isn\'t bad news. It means the whole thing is yours.' }],
+    // The plateau
+    ['There are no limits. There are only plateaus, and you must not stay there, you must go beyond them.',
+      'Rest at the end, not in the middle.'],
+    // Make it obvious
+    [{ head: 'You don\'t need more motivation.', end: 'You need fewer options.' },
+      { head: 'Put the shoes by the door.', end: 'Most discipline is just good setup.' }],
+    // Stacking
+    [{ head: 'What a good day looks like:', list: ['Up before the noise', 'Trained', 'Ate clean', 'Learned one thing', 'Called someone you love'], end: 'Repeat until it\'s just who you are.' }],
+    // Environment
+    [{ head: 'Signs you\'re outgrowing your old life:', list: ['Old conversations feel loud', 'You\'d rather go home early', 'Your phone matters less', 'You protect your mornings'], end: 'It feels lonely at first. That\'s the space new things grow into.' },
+      { head: 'You don\'t need more motivation.', end: 'You need fewer options.' }],
+    // Make it attractive
+    [{ head: 'Signs you\'re on the right track:', list: ['Work energizes you', 'Learning doesn\'t take effort', 'Discipline doesn\'t need to be forced', 'You think in decades, not days', 'You\'re excited to wake up'], end: 'You relate to very few people, but the relationships you do form are irreplaceable.' },
+      'Success is no accident. It is hard work, perseverance, learning, studying, sacrifice and most of all, love of what you are doing.'],
+    // The tribe
+    [{ head: 'Quiet goals:', list: ['Clear skin', 'Strong body', 'Calm mind', 'Money saved', 'A few people who\'d show up at 3 a.m.'], end: 'Tell no one. Let the results talk.' },
+      'Talent wins games, but teamwork and intelligence win championships.',
+      'The most important thing is to try and inspire people so that they can be great in whatever they want to do.'],
+    // Make it easy
+    ['Empty your mind. Be formless, shapeless, like water. Be water, my friend.',
+      'Absorb what is useful, discard what is useless, and add what is specifically your own.'],
+    // Two minutes
+    [{ head: 'Stop waiting to feel ready.', end: 'Ready is a feeling you get after you\'ve already started.' },
+      'You miss 100% of the shots you don\'t take.',
+      'Life begins where fear ends.'],
+    // Make it satisfying
+    ['I hated every minute of training, but I said, don\'t quit. Suffer now and live the rest of your life as a champion.'],
+    // Never miss twice
+    ['A champion is defined not by their wins but by how they can recover when they fall.',
+      { head: 'Signs you\'re healing:', list: ['You stop checking', 'You\'re fine eating alone', 'Silence feels peaceful, not empty', 'You can talk about it without the weight'], end: 'Slow is still forward.' }],
+    // The chain
+    [{ head: 'Be so consistent it becomes boring to everyone but you.' },
+      { head: 'Look at today\'s grid.', end: 'It isn\'t a record of the day. It\'s a preview of who you\'re becoming.' }],
+    // Reps over perfect
+    ['I fear not the man who has practiced 10,000 kicks once, but I fear the man who has practiced one kick 10,000 times.',
+      'I\'ve missed more than 9,000 shots in my career. I\'ve lost almost 300 games. I\'ve failed over and over and over again in my life. And that is why I succeed.',
+      'If you\'re afraid to fail, then you\'re probably going to fail.'],
+    // Inversion
+    [{ head: 'Things you owe no one:', list: ['An explanation for leaving early', 'A reply within the hour', 'Access to your time', 'The old version of you'] },
+      'The impediment to action advances action. What stands in the way becomes the way.'],
+    // Goldilocks
+    ['Everything negative, pressure, challenges, is all an opportunity for me to rise.',
+      'No human is limited.',
+      'Courage is a love affair with the unknown.'],
+    // Boredom
+    [{ head: 'Some days you\'ll train with energy. Most days you\'ll train with nothing but the decision.', end: 'Those are the reps that build you.' },
+      { head: 'Be the person who shows up on the days it doesn\'t count.', end: 'Those are the days that count.' },
+      'To give anything less than your best is to sacrifice the gift.',
+      'Do not worry about tomorrow, for tomorrow will worry about itself. Each day has enough trouble of its own.'],
+    // Review
+    ['You are not the voice of the mind. You are the one who hears it.',
+      'The only permanent solution to your problems is to go inside and let go of the part of you that seems to have so many problems.'],
+    // Accountability
+    ['Let your light shine before others.',
+      'I can accept failure, everyone fails at something. But I can\'t accept not trying.'],
+    // Time and place
+    ['Everybody has a plan until they get punched in the mouth.',
+      'Ask, and it will be given to you; seek, and you will find; knock, and it will be opened to you.'],
+    // The loop
+    ['Obstacles don\'t have to stop you. If you run into a wall, don\'t turn around and give up. Figure out how to climb it, go through it, or work around it.',
+      'Everything is possible for one who believes.',
+      'I can do all things through Christ who strengthens me.'],
   ];
   function todaysPage() {
     const dayNum = Math.round(dateFromKey(todayKey()).getTime() / 864e5);
     const i = dayNum % PAGES.length;
-    let g = null;
-    if (dayNum % 2 === 0) {
-      const n = Math.floor(dayNum / 2);
-      g = n % 2 === 0 ? GREATS[Math.floor(n / 2) % GREATS.length] : VIBES[Math.floor(n / 2) % VIBES.length];
-    }
+    const list = PAGE_QUOTES[i] || [];
+    const pick = list.length ? list[Math.floor(dayNum / PAGES.length) % list.length] : null;
+    const g = typeof pick === 'string' ? { q: pick } : pick;
     return { i, p: PAGES[i], g };
   }
-  const greatBy = (g) => g.by + (g.src ? ` · ${g.src}` : '');
   function renderDaily() {
     const { i, p, g } = todaysPage();
     const t = new Date();
@@ -755,7 +774,7 @@
     $('dailyBody').innerHTML = `<div class="page-no">Page ${i + 1} of ${PAGES.length}</div>
       ${!g ? '' : g.head
         ? `<figure class="great vibe"><blockquote><p>${esc(g.head)}</p>${g.list ? `<ul>${g.list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}${g.end ? `<p>${esc(g.end)}</p>` : ''}</blockquote></figure>`
-        : `<figure class="great"><blockquote>${esc(g.q)}</blockquote><figcaption>${esc(greatBy(g))}</figcaption></figure>`}
+        : `<figure class="great"><blockquote>${esc(g.q)}</blockquote></figure>`}
       <p class="lead">${esc(p.lead)}</p>${p.body.map((b) => `<p>${esc(b)}</p>`).join('')}
       <div class="try"><span>Try today</span><p>${esc(p.try)}</p></div>
       <button class="ghost daily-share" id="dailyShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Share to story</button>`;
@@ -2018,8 +2037,7 @@
     let y = Math.round(H / 2 - blockH / 2) + 40;
     txt(ctx, '“', cx, y - 70, { size: 220, weight: 700, font: SERIF, color: '#e39a3a' });
     for (const l of lines) { txt(ctx, l, cx, y, { size, weight: 400, font: SERIF, italic: true }); y += lh; }
-    txt(ctx, (g ? g.by : p.t).toUpperCase(), cx, y + 60, { size: 30, weight: 800, spacing: 10, color: AMBER });
-    if (g && g.src) txt(ctx, g.src, cx, y + 112, { size: 28, weight: 500, alpha: 0.6 });
+    txt(ctx, p.t.toUpperCase(), cx, y + 60, { size: 30, weight: 800, spacing: 10, color: AMBER });
     wordmark(ctx, 1600);
   }
   // A notes-app page: plain serif, left aligned, the list one line per item.
