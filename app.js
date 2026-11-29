@@ -686,75 +686,75 @@
   // Each page has two or three, and the next one comes up each time the page comes back around.
   const PAGE_QUOTES = [
     // One percent
-    [{ head: 'Things that quietly change your life:', list: ['Sleeping before midnight', 'Walking every day', 'Saying no without explaining', 'Reading instead of scrolling', 'Keeping the promises you make to yourself'], end: 'None of them look like much on day one.' },
+    [{ hard: 'SMALL EVERY DAY. UNSTOPPABLE EVERY YEAR.' }, { head: 'Things that quietly change your life:', list: ['Sleeping before midnight', 'Walking every day', 'Saying no without explaining', 'Reading instead of scrolling', 'Keeping the promises you make to yourself'], end: 'None of them look like much on day one.' },
       'The journey of a thousand miles begins with a single step.'],
     // Votes
-    ['We are what we repeatedly do. Excellence, then, is not an act, but a habit.',
+    [{ hard: 'BURY WHO YOU WERE. TRAIN WHO YOU ARE.' }, 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.',
       'The person you want to become is built in the hours nobody sees.',
       'Be. Don\'t try to become.'],
     // Systems
-    [{ head: 'Rules for a good year:', list: ['Move every day', 'Eat like you respect yourself', 'Read more than you post', 'Stay close to people who make you better', 'Go to bed proud'] },
+    [{ hard: 'GOALS ARE LOUD. SYSTEMS ARE SILENT. SILENT WINS.' }, { head: 'Rules for a good year:', list: ['Move every day', 'Eat like you respect yourself', 'Read more than you post', 'Stay close to people who make you better', 'Go to bed proud'] },
       { head: 'Nobody is coming to wake you up, pack your bag and drive you to the gym.', end: 'That isn\'t bad news. It means the whole thing is yours.' }],
     // The plateau
-    ['There are no limits. There are only plateaus, and you must not stay there, you must go beyond them.',
+    [{ hard: 'NOTHING HAPPENING? GOOD. KEEP DIGGING.' }, 'There are no limits. There are only plateaus, and you must not stay there, you must go beyond them.',
       'Rest at the end, not in the middle.'],
     // Make it obvious
-    [{ head: 'You don\'t need more motivation.', end: 'You need fewer options.' },
+    [{ hard: 'LEAVE THE GLOVES OUT. LEAVE NO EXCUSE.' }, { head: 'You don\'t need more motivation.', end: 'You need fewer options.' },
       { head: 'Put the shoes by the door.', end: 'Most discipline is just good setup.' }],
     // Stacking
-    [{ head: 'What a good day looks like:', list: ['Up before the noise', 'Trained', 'Ate clean', 'Learned one thing', 'Called someone you love'], end: 'Repeat until it\'s just who you are.' }],
+    [{ hard: 'COFFEE. THEN WAR.' }, { head: 'What a good day looks like:', list: ['Up before the noise', 'Trained', 'Ate clean', 'Learned one thing', 'Called someone you love'], end: 'Repeat until it\'s just who you are.' }],
     // Environment
-    [{ head: 'Signs you\'re outgrowing your old life:', list: ['Old conversations feel loud', 'You\'d rather go home early', 'Your phone matters less', 'You protect your mornings'], end: 'It feels lonely at first. That\'s the space new things grow into.' },
+    [{ hard: 'CHANGE THE ROOM OR THE ROOM CHANGES YOU.' }, { head: 'Signs you\'re outgrowing your old life:', list: ['Old conversations feel loud', 'You\'d rather go home early', 'Your phone matters less', 'You protect your mornings'], end: 'It feels lonely at first. That\'s the space new things grow into.' },
       { head: 'You don\'t need more motivation.', end: 'You need fewer options.' }],
     // Make it attractive
-    [{ head: 'Signs you\'re on the right track:', list: ['Work energizes you', 'Learning doesn\'t take effort', 'Discipline doesn\'t need to be forced', 'You think in decades, not days', 'You\'re excited to wake up'], end: 'You relate to very few people, but the relationships you do form are irreplaceable.' },
+    [{ hard: 'MAKE THE GRIND THE THING YOU CRAVE.' }, { head: 'Signs you\'re on the right track:', list: ['Work energizes you', 'Learning doesn\'t take effort', 'Discipline doesn\'t need to be forced', 'You think in decades, not days', 'You\'re excited to wake up'], end: 'You relate to very few people, but the relationships you do form are irreplaceable.' },
       'Success is no accident. It is hard work, perseverance, learning, studying, sacrifice and most of all, love of what you are doing.'],
     // The tribe
-    [{ head: 'Quiet goals:', list: ['Clear skin', 'Strong body', 'Calm mind', 'Money saved', 'A few people who\'d show up at 3 a.m.'], end: 'Tell no one. Let the results talk.' },
+    [{ hard: 'SMALL CIRCLE. NO PASSENGERS.' }, { head: 'Quiet goals:', list: ['Clear skin', 'Strong body', 'Calm mind', 'Money saved', 'A few people who\'d show up at 3 a.m.'], end: 'Tell no one. Let the results talk.' },
       'Talent wins games, but teamwork and intelligence win championships.',
       'The most important thing is to try and inspire people so that they can be great in whatever they want to do.'],
     // Make it easy
-    ['Empty your mind. Be formless, shapeless, like water. Be water, my friend.',
+    [{ hard: 'NO FRICTION. NO EXCUSES. NO MERCY.' }, 'Empty your mind. Be formless, shapeless, like water. Be water, my friend.',
       'Absorb what is useful, discard what is useless, and add what is specifically your own.'],
     // Two minutes
-    [{ head: 'Stop waiting to feel ready.', end: 'Ready is a feeling you get after you\'ve already started.' },
+    [{ hard: 'JUST START. THE BEAST WAKES UP ON THE WAY.' }, { head: 'Stop waiting to feel ready.', end: 'Ready is a feeling you get after you\'ve already started.' },
       'You miss 100% of the shots you don\'t take.',
       'Life begins where fear ends.'],
     // Make it satisfying
-    ['I hated every minute of training, but I said, don\'t quit. Suffer now and live the rest of your life as a champion.'],
+    [{ hard: 'PAIN NOW. PRIDE LATER.' }, 'I hated every minute of training, but I said, don\'t quit. Suffer now and live the rest of your life as a champion.'],
     // Never miss twice
-    ['A champion is defined not by their wins but by how they can recover when they fall.',
+    [{ hard: 'KNOCKED DOWN. NOT DONE.' }, 'A champion is defined not by their wins but by how they can recover when they fall.',
       { head: 'Signs you\'re healing:', list: ['You stop checking', 'You\'re fine eating alone', 'Silence feels peaceful, not empty', 'You can talk about it without the weight'], end: 'Slow is still forward.' }],
     // The chain
-    [{ head: 'Be so consistent it becomes boring to everyone but you.' },
+    [{ hard: 'DON\'T BREAK THE CHAIN. BECOME IT.' }, { head: 'Be so consistent it becomes boring to everyone but you.' },
       { head: 'Look at today\'s grid.', end: 'It isn\'t a record of the day. It\'s a preview of who you\'re becoming.' }],
     // Reps over perfect
-    ['I fear not the man who has practiced 10,000 kicks once, but I fear the man who has practiced one kick 10,000 times.',
+    [{ hard: 'REPS DON\'T LIE.' }, 'I fear not the man who has practiced 10,000 kicks once, but I fear the man who has practiced one kick 10,000 times.',
       'I\'ve missed more than 9,000 shots in my career. I\'ve lost almost 300 games. I\'ve failed over and over and over again in my life. And that is why I succeed.',
       'If you\'re afraid to fail, then you\'re probably going to fail.'],
     // Inversion
-    [{ head: 'Things you owe no one:', list: ['An explanation for leaving early', 'A reply within the hour', 'Access to your time', 'The old version of you'] },
+    [{ hard: 'STARVE THE HABITS THAT FEED ON YOU.' }, { head: 'Things you owe no one:', list: ['An explanation for leaving early', 'A reply within the hour', 'Access to your time', 'The old version of you'] },
       'The impediment to action advances action. What stands in the way becomes the way.'],
     // Goldilocks
-    ['Everything negative, pressure, challenges, is all an opportunity for me to rise.',
+    [{ hard: 'IF IT DOESN\'T SCARE YOU, IT\'S A WARM-UP.' }, 'Everything negative, pressure, challenges, is all an opportunity for me to rise.',
       'No human is limited.',
       'Courage is a love affair with the unknown.'],
     // Boredom
-    [{ head: 'Some days you\'ll train with energy. Most days you\'ll train with nothing but the decision.', end: 'Those are the reps that build you.' },
+    [{ hard: 'BORED? GOOD. THAT\'S WHERE THE OTHERS QUIT.' }, { head: 'Some days you\'ll train with energy. Most days you\'ll train with nothing but the decision.', end: 'Those are the reps that build you.' },
       { head: 'Be the person who shows up on the days it doesn\'t count.', end: 'Those are the days that count.' },
       'To give anything less than your best is to sacrifice the gift.',
       'Do not worry about tomorrow, for tomorrow will worry about itself. Each day has enough trouble of its own.'],
     // Review
-    ['You are not the voice of the mind. You are the one who hears it.',
+    [{ hard: 'STUDY YOUR TAPE. NO EXCUSES. ADJUST.' }, 'You are not the voice of the mind. You are the one who hears it.',
       'The only permanent solution to your problems is to go inside and let go of the part of you that seems to have so many problems.'],
     // Accountability
-    ['Let your light shine before others.',
+    [{ hard: 'SAY IT OUT LOUD. NOW YOU HAVE TO.' }, 'Let your light shine before others.',
       'I can accept failure, everyone fails at something. But I can\'t accept not trying.'],
     // Time and place
-    ['Everybody has a plan until they get punched in the mouth.',
+    [{ hard: '6:30. THE GYM. NO DEBATE.' }, 'Everybody has a plan until they get punched in the mouth.',
       'Ask, and it will be given to you; seek, and you will find; knock, and it will be opened to you.'],
     // The loop
-    ['Obstacles don\'t have to stop you. If you run into a wall, don\'t turn around and give up. Figure out how to climb it, go through it, or work around it.',
+    [{ hard: 'FIND THE WEAK LINK. BREAK IT BEFORE IT BREAKS YOU.' }, 'Obstacles don\'t have to stop you. If you run into a wall, don\'t turn around and give up. Figure out how to climb it, go through it, or work around it.',
       'Everything is possible for one who believes.',
       'I can do all things through Christ who strengthens me.'],
   ];
@@ -772,7 +772,7 @@
     $('dailyEyebrow').textContent = `${WD_L[t.getDay()]}, ${MONTHS_S[t.getMonth()]} ${t.getDate()}`;
     $('dailyTitle').textContent = p.t;
     $('dailyBody').innerHTML = `<div class="page-no">Page ${i + 1} of ${PAGES.length}</div>
-      ${!g ? '' : g.head
+      ${!g ? '' : g.hard ? `<figure class="great hard"><blockquote>${esc(g.hard)}</blockquote></figure>` : g.head
         ? `<figure class="great vibe"><blockquote><p>${esc(g.head)}</p>${g.list ? `<ul>${g.list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}${g.end ? `<p>${esc(g.end)}</p>` : ''}</blockquote></figure>`
         : `<figure class="great"><blockquote>${esc(g.q)}</blockquote></figure>`}
       <p class="lead">${esc(p.lead)}</p>${p.body.map((b) => `<p>${esc(b)}</p>`).join('')}
@@ -1721,7 +1721,7 @@
   // ---------- share styles ----------
   const SERIF = 'Georgia, "Times New Roman", "Iowan Old Style", serif';
   const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace';
-  const INK = '#1c1712', CREAM = '#f2ece2', AMBER = '#f3bd6a';
+  const INK = '#1c1712', CREAM = '#f2ece2', AMBER = '#f3bd6a', RED = '#e3262f';
 
   function bgCard(ctx) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -2029,6 +2029,7 @@
     const { p, g } = todaysPage();
     if (clear) softShadow(ctx); else bgBlack(ctx, 0.2);
     if (g && g.head) { vibeNote(ctx, g); return; }
+    if (g && g.hard) { if (!clear) bgBlack(ctx, 0); hardLine(ctx, g.hard, p.t); return; }
     const cx = W / 2, maxW = 840;
     const quote = g ? g.q : p.lead;
     let size = 86, lines;
@@ -2052,13 +2053,14 @@
     txt(ctx, dateLine(), W - x, 297, { size: 26, weight: 600, align: 'right', spacing: 5, color: FG, alpha: 0.5 });
     ctx.fillStyle = FG; ctx.fillRect(x, 340, maxW, 3);
     txt(ctx, `TODAY'S PAGE · ${p.t.toUpperCase()}`, x, 450, { size: 28, weight: 700, align: 'left', spacing: 7, color: ACC });
-    const quoteText = g ? (g.head ? [g.head, ...(g.list || []), g.end].filter(Boolean) : [g.q]) : [];
+    const quoteText = g ? (g.hard ? [g.hard] : g.head ? [g.head, ...(g.list || []), g.end].filter(Boolean) : [g.q]) : [];
+    const qHard = !!(g && g.hard);
     // shrink everything together until the page fits above the bottom border
     let s = 1, L;
     for (; s >= 0.7; s -= 0.04) {
       const z = (n) => Math.round(n * s);
       L = { s, z,
-        quote: quoteText.map((t) => wrapText(ctx, t, maxW - 40, z(42), 400, SERIF, !g || !g.head)),
+        quote: quoteText.map((t) => qHard ? wrapText(ctx, t, maxW - 40, z(50), 900) : wrapText(ctx, t, maxW - 40, z(42), 400, SERIF, !g.head)),
         lead: wrapText(ctx, p.lead, maxW, z(76), 400, SERIF),
         body: p.body.map((b) => wrapText(ctx, b, maxW, z(36), 400, SERIF)),
         tl: wrapText(ctx, p.try, maxW - 50, z(38), 400, SERIF, true) };
@@ -2072,8 +2074,12 @@
     if (L.quote.length) {
       const top = y - z(42);
       let qy = y;
-      for (const block of L.quote) for (const l of block) { txt(ctx, l, x + 40, qy, { size: z(42), weight: 400, align: 'left', font: SERIF, italic: !g.head, color: FG, alpha: 0.92 }); qy += z(58); }
-      ctx.fillStyle = ACC; ctx.fillRect(x, top, 6, qy - top - z(30));
+      for (const block of L.quote) for (const l of block) {
+        if (qHard) txt(ctx, l, x + 40, qy, { size: z(50), weight: 900, align: 'left', color: RED });
+        else txt(ctx, l, x + 40, qy, { size: z(42), weight: 400, align: 'left', font: SERIF, italic: !g.head, color: FG, alpha: 0.92 });
+        qy += z(58);
+      }
+      ctx.fillStyle = qHard ? RED : ACC; ctx.fillRect(x, top, 6, qy - top - z(30));
       y += L.qH;
     }
     y += z(30);
@@ -2090,6 +2096,18 @@
     txt(ctx, 'TRY TODAY', x + 40, y + z(40), { size: z(24), weight: 800, align: 'left', spacing: 6, color: ACC });
     let ty = y + z(96);
     for (const l of L.tl) { txt(ctx, l, x + 40, ty, { size: z(38), weight: 400, align: 'left', font: SERIF, italic: true, color: FG }); ty += z(54); }
+  }
+  // A hard line: heavy red capitals on black, nothing else in the way.
+  function hardLine(ctx, text, title) {
+    const cx = W / 2, maxW = 860;
+    let size = 132, lines;
+    const widest = (ls, sz) => { ctx.save(); ctx.font = `900 ${sz}px ${F}`; const w = Math.max(...ls.map((l) => ctx.measureText(l).width)); ctx.restore(); return w; };
+    for (; size > 64; size -= 6) { lines = wrapText(ctx, text, maxW, size, 900); if (lines.length * size * 1.02 <= 700 && widest(lines, size) <= maxW - 40) break; }
+    const lh = Math.round(size * 1.02), blockH = lines.length * lh;
+    let y = Math.round(H / 2 - blockH / 2) - 40 + size * 0.8;
+    for (const l of lines) { txt(ctx, l, cx, y, { size, weight: 900, color: RED, spacing: -2 }); y += lh; }
+    txt(ctx, title.toUpperCase(), cx, y + 70, { size: 28, weight: 800, spacing: 10, alpha: 0.7 });
+    wordmark(ctx, 1600);
   }
   // A notes-app page: plain serif, left aligned, the list one line per item.
   function vibeNote(ctx, g) {
