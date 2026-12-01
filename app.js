@@ -180,7 +180,7 @@
   }
 
   // ---- stats (profile-aware) ----
-  const isDoneIn = (checks, hid, k) => !!(checks[k] && checks[k][hid]);
+  const isDoneIn = (checks, hid, k) => { const v = checks[k] && checks[k][hid]; return v !== undefined && v !== false && v !== null; };
   const isDone = (hid, k) => isDoneIn(state.checks, hid, k);
   function setDone(hid, k, on) {
     if (on) { (state.checks[k] ||= {})[hid] = true; }
@@ -464,12 +464,7 @@
         body += `<td class="${k === tk ? 'today' : ''}"><button class="cell${future ? ' future' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${on}" aria-label="${esc(h.name)} ${d}"><span class="dot">${CHECK}</span></button></td>`;
       }
       const s = currentStreak(h.id);
-      if (isNum(h)) {
-        const last = latestValue(h.id, key(view.y, view.m, 31));
-        body += `<td class="streak${last ? '' : ' zero'}">${last ? fmtVal(last.v) + (h.unit ? `<span class="unit">${esc(h.unit)}</span>` : '') : '&#8212;'}</td>`;
-      } else {
-        body += `<td class="streak${s ? '' : ' zero'}">${s ? '<span class="flame">&#9650;</span>' : ''}${s}</td>`;
-      }
+      body += `<td class="streak${s ? '' : ' zero'}">${s ? '<span class="flame">&#9650;</span>' : ''}${s}</td>`;
       body += `<td class="total">${monthCount(h.id, view.y, view.m)}</td></tr>`;
     }
     body += '</tbody>';
@@ -786,15 +781,9 @@
     if (!row) return;
     const h = habitById(hid);
     const sc = row.querySelector('.streak');
-    if (isNum(h)) {
-      const last = latestValue(hid, key(view.y, view.m, 31));
-      sc.className = 'streak' + (last ? '' : ' zero');
-      sc.innerHTML = last ? fmtVal(last.v) + (h.unit ? `<span class="unit">${esc(h.unit)}</span>` : '') : '&#8212;';
-    } else {
-      const s = currentStreak(hid);
-      sc.className = 'streak' + (s ? '' : ' zero');
-      sc.innerHTML = (s ? '<span class="flame">&#9650;</span>' : '') + s;
-    }
+    const s = currentStreak(hid);
+    sc.className = 'streak' + (s ? '' : ' zero');
+    sc.innerHTML = (s ? '<span class="flame">&#9650;</span>' : '') + s;
     row.querySelector('.total').textContent = monthCount(hid, view.y, view.m);
   }
 
