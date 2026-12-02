@@ -29,7 +29,7 @@
     } catch (_) {}
     return fill({ habits: [{ id: uid(), name: 'Gym' }, { id: uid(), name: 'Sober' }], checks: {} });
   }
-  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (s.showTotals === undefined) s.showTotals = true; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (!s.shareStyles || typeof s.shareStyles !== 'object') s.shareStyles = {}; if (!['card', 'clear'].includes(s.shareMode)) s.shareMode = 'card'; if (s.following !== null && !Array.isArray(s.following)) s.following = null; s.id = 'me';
+  function fill(s) { s.name ||= ''; s.bio ||= ''; s.posts ||= []; if (!Array.isArray(s.sports)) s.sports = []; if (!s.todos || typeof s.todos !== 'object') s.todos = {}; if (!Array.isArray(s.letters)) s.letters = []; if (s.demo === undefined) s.demo = true; if (s.showSports === undefined) s.showSports = false; if (s.showTotals === undefined) s.showTotals = true; if (!['year', 'all'].includes(s.totalsRange)) s.totalsRange = 'all'; if (!s.shareStyles || typeof s.shareStyles !== 'object') s.shareStyles = {}; if (!['card', 'clear'].includes(s.shareMode)) s.shareMode = 'card'; if (s.following !== null && !Array.isArray(s.following)) s.following = null; if (!s.notes || typeof s.notes !== 'object') s.notes = {}; s.id = 'me';
     for (const h of s.habits) {
       if (h.kind === undefined && /^(weight|body ?weight)$/i.test(h.name || '') && !Object.keys(s.checks || {}).some((k) => s.checks[k] && s.checks[k][h.id])) { h.kind = 'num'; h.unit = 'lb'; }
     }
@@ -457,7 +457,8 @@
           const marked = raw !== undefined && raw !== false;
           const isN = typeof raw === 'number';
           const inner = isN ? `<b class="n">${fmtCell(raw)}</b>` : CHECK;
-          const tip = isN ? `${esc(h.name)} ${d}: ${fmtVal(raw)}${h.unit ? ' ' + esc(h.unit) : ''}` : `${esc(h.name)} ${d}`;
+          const nt = noteOf(h.id, k);
+          const tip = (isN ? `${esc(h.name)} ${d}: ${fmtVal(raw)}${h.unit ? ' ' + esc(h.unit) : ''}` : `${esc(h.name)} ${d}`) + (nt ? ` \u2014 ${esc(nt)}` : '');
           body += `<td class="${k === tk ? 'today' : ''}"><button class="cell num${future ? ' future' : ''}${isN ? ' has-n' : ''}" data-h="${h.id}" data-k="${k}" aria-pressed="${marked}" aria-label="${tip}" title="${tip}"><span class="dot">${inner}</span></button></td>`;
           continue;
         }
@@ -908,10 +909,7 @@
     $('habitName').placeholder = isNew ? 'e.g. Run, Lift, Hoop, Swim' : '';
     $('habitNum').checked = isNum(h);
     $('habitUnit').value = h.unit || '';
-    $('habitDesc').value = h.desc || '';
-    $('habitDesc').placeholder = descHint(h.name);
     $('unitField').hidden = !isNum(h);
-    requestAnimationFrame(growDesc);
     $('statStreak').textContent = currentStreak(hid);
     $('statBest').textContent = bestStreak(hid);
     $('statMonth').textContent = monthCount(hid, view.y, view.m);
@@ -933,52 +931,50 @@
     // a filled box on a number line still counts as done, and a number on a check line shows as a filled box.
     if (wantNum !== isNum(h)) { if (wantNum) h.kind = 'num'; else delete h.kind; }
     if (wantNum) h.unit = $('habitUnit').value.trim().slice(0, 8); else delete h.unit;
-    const desc = $('habitDesc').value.trim().slice(0, 280);
-    if (desc) h.desc = desc; else delete h.desc;
     save();
   }
-  // Hint text for the empty Description box: one fitted to the line's name when it matches, otherwise a rotating general one.
+  // Hint text for the empty reflection box: how the day went for this line. Fitted to the line's name when it matches.
   const DESC_HINTS = [
-    'Why this line matters, the plan, the rules',
-    'What counts as done, and what doesn\'t',
-    'Why you started. Read this on the hard days',
-    'The minimum on a bad day, the goal on a good one',
-    'What this line is building toward',
-    'Your rules for this one. No loopholes',
-    'Who you become if you keep this for a year',
-    'When, where, and how much',
-    'A note to future you about this line',
+    'How did today go? What did you actually do?',
+    "What went well today, and what didn't?",
+    "One thing you'd do differently tomorrow",
+    'How did it feel? Easy, hard, or somewhere in between?',
+    'What got in the way today, if anything?',
+    'Proud of today? Why or why not?',
+    'What did today teach you?',
+    'A note to future you about today',
   ];
   const DESC_FIT = [
-    [/gym|lift|weights?\b|workout|train|strength/i, ['Split, sets, and what counts as a real session', 'The program, and the minimum when you\'re tired']],
-    [/run|cardio|walk|bike|swim|row|zone/i, ['Distance or time, pace, and what counts', 'Zone, duration, and the minimum that still counts']],
-    [/weigh|body ?fat|lb|kg/i, ['Goal weight, by when, and when you weigh in', 'Morning, after the bathroom, before food. Same scale']],
-    [/sober|drink|alcohol|smok|vape|nicotine|porn|weed/i, ['Why you quit, and what you do when the urge hits', 'What you\'re protecting by keeping this streak']],
-    [/diet|eat|calor|protein|food|meal|fast/i, ['Daily target, and the foods you\'re cutting', 'What a clean day looks like for you']],
-    [/study|read|learn|book|class|school|code/i, ['Subject, how long, and what counts as a session', 'What you\'re learning and why it matters']],
-    [/sleep|bed|wake/i, ['Lights out by, up by, phone out of the room', 'Your sleep window and the rules before bed']],
-    [/social|phone|screen|scroll|media/i, ['Your limit, which apps, and when they\'re off', 'What you do instead of scrolling']],
-    [/meditat|pray|journal|gratitude|breath/i, ['How long, when, and where you sit', 'What this practice gives back to you']],
-    [/hair|skin|supplement|vitamin|med|pill|tamox/i, ['What you take, how much, and when', 'The routine, the dose, and the time of day']],
+    [/gym|lift|weights?|workout|train|strength/i, ['What did you hit today? Lifts, sets, how it felt', 'PRs, misses, and how your body felt']],
+    [/run|cardio|walk|bike|swim|row|zone/i, ['How far, how long, and how it felt', 'Pace, effort, and what you noticed today']],
+    [/weigh|body ?fat|lb|kg/i, ["How you feel about today's number", 'Anything that moved the scale today? Food, sleep, water']],
+    [/sober|drink|alcohol|smok|vape|nicotine|porn|weed/i, ['Any urges today? What did you do instead?', 'How it felt to stay clean today']],
+    [/diet|eat|calor|protein|food|meal|fast/i, ['What you ate today and how it felt', 'Did you stay on plan? What made it hard or easy?']],
+    [/study|read|learn|book|class|school|code/i, ['What did you learn today?', "What you covered, and what's still fuzzy"]],
+    [/sleep|bed|wake/i, ['How did you sleep? What helped or hurt?', 'Lights out, up at, and how rested you feel']],
+    [/social|phone|screen|scroll|media/i, ['How much time today, and what you did instead', 'Did you stay off it? What pulled you back?']],
+    [/meditat|pray|journal|gratitude|breath/i, ['What came up today?', 'What are you grateful for today?']],
+    [/hair|skin|supplement|vitamin|med|pill|tamox/i, ['Took it on time? Anything you noticed today?', 'How you felt today, any side effects']],
   ];
   function descHint(name) {
     const fit = DESC_FIT.find(([re]) => re.test(name || ''));
     const pool = fit ? [...fit[1], ...DESC_HINTS.slice(0, 3)] : DESC_HINTS;
     return pool[Math.floor(Math.random() * pool.length)];
   }
-  function growDesc() { const t = $('habitDesc'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
-  // Saves as you type, so closing the sheet any way (or the app) never loses it.
-  let descT = 0;
-  $('habitDesc').addEventListener('input', () => {
+  // A note for one line on one day, kept in state.notes[day][line].
+  const noteOf = (hid, k) => (state.notes[k] && state.notes[k][hid]) || '';
+  function setNote(hid, k, text) {
+    const t = String(text || '').trim().slice(0, 280);
+    // Never erased: an empty box leaves the last saved reflection in place; only new text replaces it.
+    if (!t) return;
+    (state.notes[k] ||= {})[hid] = t;
+    save();
+  }
+  function growDesc() { const t = $('valNote'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+  // Saves on every keystroke to the day the sheet was opened for, so closing it any way never loses it.
+  $('valNote').addEventListener('input', () => {
     growDesc();
-    clearTimeout(descT);
-    descT = setTimeout(() => {
-      const h = habitById(editing);
-      if (!h) return;
-      const d = $('habitDesc').value.trim().slice(0, 280);
-      if (d) h.desc = d; else delete h.desc;
-      save();
-    }, 400);
+    if (valTarget) setNote(valTarget.hid, valTarget.k, $('valNote').value);
   });
   $('habitNum').addEventListener('change', () => { $('unitField').hidden = !$('habitNum').checked; if ($('habitNum').checked) setTimeout(() => $('habitUnit').focus(), 30); });
 
@@ -998,11 +994,17 @@
     $('valInput').value = v !== null ? fmtVal(v) : '';
     $('valInput').placeholder = last ? fmtVal(last.v) : '0';
     $('valClear').hidden = raw === undefined || raw === false;
+    $('valNote').value = noteOf(hid, k);
+    $('valNote').placeholder = descHint(h.name);
+    $('valLineDesc').textContent = h.desc || '';
+    $('valLineDesc').hidden = !h.desc;
     showSheet('val');
+    requestAnimationFrame(growDesc);
     setTimeout(() => { $('valInput').focus(); $('valInput').select(); }, 30);
   }
   function saveVal(clear) {
     if (!valTarget) return;
+    setNote(valTarget.hid, valTarget.k, $('valNote').value);
     const raw = $('valInput').value.trim().replace(',', '.');
     const had = state.checks[valTarget.k] && state.checks[valTarget.k][valTarget.hid];
     if (!clear && raw === '' && had === true) { valTarget = null; hideSheets(); return; } // keep the plain mark
@@ -1308,6 +1310,15 @@
         if (!to || v === undefined || v === false) continue;
         const d = (out.checks[k] ||= {});
         if (d[to] === undefined) { d[to] = v; added++; }
+      }
+    }
+    out.notes ||= {};
+    for (const [k, day] of Object.entries(incoming.notes || {})) {
+      for (const [hid, t] of Object.entries(day || {})) {
+        const to = idMap[hid];
+        if (!to || !t) continue;
+        const d = (out.notes[k] ||= {});
+        if (!d[to]) d[to] = t;
       }
     }
     const byId = (arr) => new Set((arr || []).map((x) => x.id));

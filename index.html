@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261202b">
+<link rel="stylesheet" href="style.css?v=20261202c">
 </head>
 <body data-screen="home">
 <div class="glow" aria-hidden="true"></div>
@@ -168,10 +168,6 @@
     <div><strong id="statMonth">0</strong><span>this month</span></div>
     <div><strong id="statTotal">0</strong><span>all time</span></div>
   </div>
-  <label class="field">
-    <span>Description</span>
-    <textarea id="habitDesc" rows="2" maxlength="280" autocapitalize="sentences" placeholder="Why this line matters, the plan, the rules"></textarea>
-  </label>
   <div class="sheet-actions">
     <button class="ghost icon" id="moveUp" aria-label="Move up">&uarr;</button>
     <button class="ghost icon" id="moveDown" aria-label="Move down">&darr;</button>
@@ -311,10 +307,14 @@
 <!-- Value for a day (number lines) -->
 <section class="sheet" id="val" hidden aria-modal="true" role="dialog">
   <div class="sheet-handle"></div>
-  <div class="sheet-title"><span class="eyebrow" id="valDate">Today</span><h2 id="valTitle">Weight</h2></div>
+  <div class="sheet-title"><span class="eyebrow" id="valDate">Today</span><h2 id="valTitle">Weight</h2><p class="val-desc" id="valLineDesc" hidden></p></div>
   <label class="field val-field">
     <span id="valLabel">Value</span>
     <div class="val-wrap"><input id="valInput" type="number" inputmode="decimal" step="any" min="0" placeholder="0" enterkeyhint="done"><b id="valUnit"></b></div>
+  </label>
+  <label class="field">
+    <span>Reflection</span>
+    <textarea id="valNote" rows="2" maxlength="280" autocapitalize="sentences" placeholder="How did today go? What did you actually do?"></textarea>
   </label>
   <div class="sheet-actions">
     <button class="ghost" id="valClear">Clear</button>
@@ -322,6 +322,6 @@
   </div>
 </section>
 
-<script src="app.js?v=20261202b"></script>
+<script src="app.js?v=20261202c"></script>
 </body>
 </html>
