@@ -1728,7 +1728,7 @@
   // ---------- share styles ----------
   const SERIF = 'Georgia, "Times New Roman", "Iowan Old Style", serif';
   const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace';
-  const INK = '#1c1712', CREAM = '#f2ece2', AMBER = '#f3bd6a', RED = '#e3262f';
+  const INK = '#1c1712', CREAM = '#f2ece2', AMBER = '#f3bd6a', RED = '#f2ece2';
 
   function bgCard(ctx) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -2086,7 +2086,7 @@
         else txt(ctx, l, x + 40, qy, { size: z(42), weight: 400, align: 'left', font: SERIF, italic: !g.head, color: FG, alpha: 0.92 });
         qy += z(58);
       }
-      ctx.fillStyle = qHard ? RED : ACC; ctx.fillRect(x, top, 6, qy - top - z(30));
+      ctx.fillStyle = ACC; ctx.fillRect(x, top, 6, qy - top - z(30));
       y += L.qH;
     }
     y += z(30);
