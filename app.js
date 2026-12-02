@@ -909,6 +909,7 @@
     $('habitNum').checked = isNum(h);
     $('habitUnit').value = h.unit || '';
     $('habitDesc').value = h.desc || '';
+    $('habitDesc').placeholder = descHint(h.name);
     $('unitField').hidden = !isNum(h);
     requestAnimationFrame(growDesc);
     $('statStreak').textContent = currentStreak(hid);
@@ -935,6 +936,35 @@
     const desc = $('habitDesc').value.trim().slice(0, 280);
     if (desc) h.desc = desc; else delete h.desc;
     save();
+  }
+  // Hint text for the empty Description box: one fitted to the line's name when it matches, otherwise a rotating general one.
+  const DESC_HINTS = [
+    'Why this line matters, the plan, the rules',
+    'What counts as done, and what doesn\'t',
+    'Why you started. Read this on the hard days',
+    'The minimum on a bad day, the goal on a good one',
+    'What this line is building toward',
+    'Your rules for this one. No loopholes',
+    'Who you become if you keep this for a year',
+    'When, where, and how much',
+    'A note to future you about this line',
+  ];
+  const DESC_FIT = [
+    [/gym|lift|weights?\b|workout|train|strength/i, ['Split, sets, and what counts as a real session', 'The program, and the minimum when you\'re tired']],
+    [/run|cardio|walk|bike|swim|row|zone/i, ['Distance or time, pace, and what counts', 'Zone, duration, and the minimum that still counts']],
+    [/weigh|body ?fat|lb|kg/i, ['Goal weight, by when, and when you weigh in', 'Morning, after the bathroom, before food. Same scale']],
+    [/sober|drink|alcohol|smok|vape|nicotine|porn|weed/i, ['Why you quit, and what you do when the urge hits', 'What you\'re protecting by keeping this streak']],
+    [/diet|eat|calor|protein|food|meal|fast/i, ['Daily target, and the foods you\'re cutting', 'What a clean day looks like for you']],
+    [/study|read|learn|book|class|school|code/i, ['Subject, how long, and what counts as a session', 'What you\'re learning and why it matters']],
+    [/sleep|bed|wake/i, ['Lights out by, up by, phone out of the room', 'Your sleep window and the rules before bed']],
+    [/social|phone|screen|scroll|media/i, ['Your limit, which apps, and when they\'re off', 'What you do instead of scrolling']],
+    [/meditat|pray|journal|gratitude|breath/i, ['How long, when, and where you sit', 'What this practice gives back to you']],
+    [/hair|skin|supplement|vitamin|med|pill|tamox/i, ['What you take, how much, and when', 'The routine, the dose, and the time of day']],
+  ];
+  function descHint(name) {
+    const fit = DESC_FIT.find(([re]) => re.test(name || ''));
+    const pool = fit ? [...fit[1], ...DESC_HINTS.slice(0, 3)] : DESC_HINTS;
+    return pool[Math.floor(Math.random() * pool.length)];
   }
   function growDesc() { const t = $('habitDesc'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
   // Saves as you type, so closing the sheet any way (or the app) never loses it.
