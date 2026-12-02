@@ -157,10 +157,6 @@
     <span>Name</span>
     <input id="habitName" type="text" maxlength="28" autocomplete="off" autocapitalize="words" enterkeyhint="done">
   </label>
-  <label class="field">
-    <span>Description</span>
-    <textarea id="habitDesc" rows="2" maxlength="280" autocapitalize="sentences" placeholder="Why this line matters, the plan, the rules"></textarea>
-  </label>
   <label class="switch-row"><span>Track a number<small>Type a value each day, like weight or miles, instead of a check</small></span><input type="checkbox" id="habitNum"></label>
   <label class="field" id="unitField" hidden>
     <span>Unit</span>
@@ -172,6 +168,10 @@
     <div><strong id="statMonth">0</strong><span>this month</span></div>
     <div><strong id="statTotal">0</strong><span>all time</span></div>
   </div>
+  <label class="field">
+    <span>Description</span>
+    <textarea id="habitDesc" rows="2" maxlength="280" autocapitalize="sentences" placeholder="Why this line matters, the plan, the rules"></textarea>
+  </label>
   <div class="sheet-actions">
     <button class="ghost icon" id="moveUp" aria-label="Move up">&uarr;</button>
     <button class="ghost icon" id="moveDown" aria-label="Move down">&darr;</button>

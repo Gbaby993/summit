@@ -937,7 +937,19 @@
     save();
   }
   function growDesc() { const t = $('habitDesc'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
-  $('habitDesc').addEventListener('input', growDesc);
+  // Saves as you type, so closing the sheet any way (or the app) never loses it.
+  let descT = 0;
+  $('habitDesc').addEventListener('input', () => {
+    growDesc();
+    clearTimeout(descT);
+    descT = setTimeout(() => {
+      const h = habitById(editing);
+      if (!h) return;
+      const d = $('habitDesc').value.trim().slice(0, 280);
+      if (d) h.desc = d; else delete h.desc;
+      save();
+    }, 400);
+  });
   $('habitNum').addEventListener('change', () => { $('unitField').hidden = !$('habitNum').checked; if ($('habitNum').checked) setTimeout(() => $('habitUnit').focus(), 30); });
 
   // ---- value sheet (number lines) ----
@@ -1252,7 +1264,7 @@
     const idMap = {};
     for (const h of incoming.habits || []) {
       const match = out.habits.find((x) => norm2(x.name) && norm2(x.name) === norm2(h.name));
-      if (match) { idMap[h.id] = match.id; if (h.kind === 'num' && !match.kind) { match.kind = 'num'; match.unit = h.unit || match.unit; } }
+      if (match) { idMap[h.id] = match.id; if (h.kind === 'num' && !match.kind) { match.kind = 'num'; match.unit = h.unit || match.unit; } if (h.desc && !match.desc) match.desc = h.desc; }
       else {
         const nid = out.habits.some((x) => x.id === h.id) ? uid() : h.id;
         idMap[h.id] = nid;
