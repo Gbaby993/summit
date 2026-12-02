@@ -447,7 +447,7 @@
 
     let body = '<tbody>';
     for (const h of state.habits) {
-      body += `<tr data-row="${h.id}"><th class="name"><button data-edit="${h.id}" title="${esc(h.name || 'Untitled')}: tap to edit, hold and drag to move">${esc(h.name) || 'Untitled'}</button></th>`;
+      body += `<tr data-row="${h.id}"><th class="name"><button data-edit="${h.id}" title="${esc(h.name || 'Untitled')}${h.desc ? ' — ' + esc(h.desc) : ''}">${esc(h.name) || 'Untitled'}</button></th>`;
       for (let d = 1; d <= days; d++) {
         const k = key(view.y, view.m, d);
         const on = isDone(h.id, k);
@@ -908,7 +908,9 @@
     $('habitName').placeholder = isNew ? 'e.g. Run, Lift, Hoop, Swim' : '';
     $('habitNum').checked = isNum(h);
     $('habitUnit').value = h.unit || '';
+    $('habitDesc').value = h.desc || '';
     $('unitField').hidden = !isNum(h);
+    requestAnimationFrame(growDesc);
     $('statStreak').textContent = currentStreak(hid);
     $('statBest').textContent = bestStreak(hid);
     $('statMonth').textContent = monthCount(hid, view.y, view.m);
@@ -930,8 +932,12 @@
     // a filled box on a number line still counts as done, and a number on a check line shows as a filled box.
     if (wantNum !== isNum(h)) { if (wantNum) h.kind = 'num'; else delete h.kind; }
     if (wantNum) h.unit = $('habitUnit').value.trim().slice(0, 8); else delete h.unit;
+    const desc = $('habitDesc').value.trim().slice(0, 280);
+    if (desc) h.desc = desc; else delete h.desc;
     save();
   }
+  function growDesc() { const t = $('habitDesc'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+  $('habitDesc').addEventListener('input', growDesc);
   $('habitNum').addEventListener('change', () => { $('unitField').hidden = !$('habitNum').checked; if ($('habitNum').checked) setTimeout(() => $('habitUnit').focus(), 30); });
 
   // ---- value sheet (number lines) ----
